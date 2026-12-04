@@ -120,3 +120,11 @@ you did not start.
 `production` is only ever fast-forwarded to a commit that already carries a beta tag. The `beta`
 and `production` branches do not exist until the first real package does. Publish steps run only
 when the registry secret exists. The repository stays private until the owner says otherwise.
+
+## Agent skills (process config — not coding MUSTS)
+
+Matt Pocock–style process skills live under `docs/agents/` (`README.md` index). Specs and tickets
+are GitHub issues (`issue-tracker.md`). After grilling, `/to-spec` publishes the issue and
+`/to-tickets` creates tickets; title work `#N`. PR review: skills `os-review-quality` and
+`os-review-security` (internal; never watch GitHub Actions; never assign `@copilot`, never
+comment `@copilot`). Not a substitute for the coding MUSTS above.
