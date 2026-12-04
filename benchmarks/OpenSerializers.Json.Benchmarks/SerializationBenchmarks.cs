@@ -94,34 +94,27 @@ public class SerializationBenchmarks
     public string MinimalStj_Serialize() => JsonSerializer.Serialize(_order, _minimal);
 
     [Benchmark]
-    public string ManualStj_Serialize_TypeInfo() =>
-        JsonSerializer.Serialize(_order, _manualTypeInfo);
+    public string ManualStj_Serialize_TypeInfo() => JsonSerializer.Serialize(_order, _manualTypeInfo);
 
     [Benchmark]
-    public string MinimalStj_Serialize_TypeInfo() =>
-        JsonSerializer.Serialize(_order, _minimalTypeInfo);
+    public string MinimalStj_Serialize_TypeInfo() => JsonSerializer.Serialize(_order, _minimalTypeInfo);
 
     // --- Deserialize (options / resolver chain; fair vs reflection) ---
 
     [Benchmark]
-    public BenchOrder? Reflection_Deserialize() =>
-        JsonSerializer.Deserialize<BenchOrder>(_json, _reflection);
+    public BenchOrder? Reflection_Deserialize() => JsonSerializer.Deserialize<BenchOrder>(_json, _reflection);
 
     [Benchmark]
-    public BenchOrder? ManualStj_Deserialize() =>
-        JsonSerializer.Deserialize<BenchOrder>(_json, _manual);
+    public BenchOrder? ManualStj_Deserialize() => JsonSerializer.Deserialize<BenchOrder>(_json, _manual);
 
     [Benchmark]
-    public BenchOrder? MinimalStj_Deserialize() =>
-        JsonSerializer.Deserialize<BenchOrder>(_json, _minimal);
+    public BenchOrder? MinimalStj_Deserialize() => JsonSerializer.Deserialize<BenchOrder>(_json, _minimal);
 
     // --- Deserialize (typed JsonTypeInfo; preferred source-gen API) ---
 
     [Benchmark]
-    public BenchOrder? ManualStj_Deserialize_TypeInfo() =>
-        JsonSerializer.Deserialize(_json, _manualTypeInfo);
+    public BenchOrder? ManualStj_Deserialize_TypeInfo() => JsonSerializer.Deserialize(_json, _manualTypeInfo);
 
     [Benchmark]
-    public BenchOrder? MinimalStj_Deserialize_TypeInfo() =>
-        JsonSerializer.Deserialize(_json, _minimalTypeInfo);
+    public BenchOrder? MinimalStj_Deserialize_TypeInfo() => JsonSerializer.Deserialize(_json, _minimalTypeInfo);
 }

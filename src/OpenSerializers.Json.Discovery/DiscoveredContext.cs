@@ -61,8 +61,7 @@ public sealed class DiscoveredContext
     /// Convenience projection of <see cref="Roots"/> type display names (stable order).
     /// Prefer <see cref="Roots"/> when TypeInfoPropertyName matters.
     /// </summary>
-    public ImmutableArray<string> RootTypeDisplayNames =>
-        Roots.Select(static r => r.TypeDisplayName).ToImmutableArray();
+    public ImmutableArray<string> RootTypeDisplayNames => [.. Roots.Select(static r => r.TypeDisplayName)];
 
     /// <summary>Per-context diagnostics (OSJ0003 when the type cannot be emitted).</summary>
     public ImmutableArray<DiscoveryDiagnostic> Diagnostics { get; }

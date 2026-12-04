@@ -12,16 +12,12 @@ using System.Text.RegularExpressions;
 var pattern = Environment.GetEnvironmentVariable("OS_BANNED_TERMS");
 if (string.IsNullOrWhiteSpace(pattern))
 {
-    Console.Error.WriteLine(
-        "OS_BANNED_TERMS is not set; set it to a regular expression (see CONTRIBUTING.md)."
-    );
+    Console.Error.WriteLine("OS_BANNED_TERMS is not set; set it to a regular expression (see CONTRIBUTING.md).");
     return 2;
 }
 
 var regex = new Regex(pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-using var list = Process.Start(
-    new ProcessStartInfo("git", "ls-files -z") { RedirectStandardOutput = true }
-)!;
+using var list = Process.Start(new ProcessStartInfo("git", "ls-files -z") { RedirectStandardOutput = true })!;
 var names = list.StandardOutput.ReadToEnd().Split('\0', StringSplitOptions.RemoveEmptyEntries);
 list.WaitForExit();
 

@@ -3,6 +3,13 @@
 This is the binding contract for everyone working in this repository, human or agent. Closer
 files win on detail; nothing here is weakened by a child file.
 
+## MUSTS
+
+YOU MUST follow Karpathy guidelines. It is not negotiable.
+
+C# authoring uses `.agents/skills/openserializers-csharp-coding-standards` (copied from Fulcrum
+`projectfulcrum-csharp-coding-standards`). Naming §0 is binding.
+
 ## NO HACKS (binding, not negotiable)
 
 Hacks are never allowed. If you cannot fix the actual problem, stop and report the full story to
@@ -52,8 +59,11 @@ first.
    same PR as the code that changes the surface.
 10. **Naming.** Microsoft C# naming: PascalCase types, members and `static readonly`; camelCase
     locals; `_camelCase` private instance fields; SCREAMING_SNAKE only for `const`.
-11. **Formatting.** CSharpier (pinned in `.config/dotnet-tools.json`), then `dotnet build` with
-    warnings as errors.
+11. **Formatting.** CSharpier 1.3.0 (pinned in `.config/dotnet-tools.json`, `rollForward: false`),
+    then `dotnet build` with warnings as errors. `TreatWarningsAsErrors=true` is kept (stricter
+    than Fulcrum `WarningsAsErrors=Nullable`) so this library's existing warning-as-error gate
+    stays closed. Root `Directory.Build.props` omits `TargetFramework` because MSBuild tasks
+    target `net10.0` and the package multi-targets `net10.0;net11.0`.
 12. **No product, tenant or personal names** in files, tests or commit messages
     (`dotnet Scripts/BannedTerms.cs`; the pattern comes from `OS_BANNED_TERMS`).
 13. **Commit identity.** Author and committer email is `noreply@objective.holdings` (name

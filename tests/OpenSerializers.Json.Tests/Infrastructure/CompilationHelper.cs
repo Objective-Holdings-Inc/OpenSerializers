@@ -23,9 +23,7 @@ internal static class CompilationHelper
             MetadataReference.CreateFromFile(typeof(Enumerable).Assembly.Location),
             MetadataReference.CreateFromFile(typeof(DataContractAttribute).Assembly.Location),
             MetadataReference.CreateFromFile(typeof(JsonSerializerContext).Assembly.Location),
-            MetadataReference.CreateFromFile(
-                typeof(OpenJsonSerializerContextAttribute).Assembly.Location
-            ),
+            MetadataReference.CreateFromFile(typeof(OpenJsonSerializerContextAttribute).Assembly.Location),
             MetadataReference.CreateFromFile(typeof(Attribute).Assembly.Location),
         };
 

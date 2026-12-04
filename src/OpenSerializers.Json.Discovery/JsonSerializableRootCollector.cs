@@ -23,18 +23,12 @@ public static class JsonSerializableRootCollector
         var diagnostics = ImmutableArray.CreateBuilder<DiscoveryDiagnostic>();
         var contexts = ImmutableArray.CreateBuilder<DiscoveredContext>();
 
-        var dataContractAttr = compilation.GetTypeByMetadataName(WellKnownTypeNames.DataContract);
-        var dataMemberAttr = compilation.GetTypeByMetadataName(WellKnownTypeNames.DataMember);
-        var ignoreDataMemberAttr = compilation.GetTypeByMetadataName(
-            WellKnownTypeNames.IgnoreDataMember
-        );
-        var jsonIgnoreAttr = compilation.GetTypeByMetadataName(WellKnownTypeNames.JsonIgnore);
-        var openJsonAttr = compilation.GetTypeByMetadataName(
-            WellKnownTypeNames.OpenJsonSerializerContext
-        );
-        var jsonContextBase = compilation.GetTypeByMetadataName(
-            WellKnownTypeNames.JsonSerializerContext
-        );
+        var dataContractAttr = compilation.GetTypeByMetadataName(WellKnownTypeNames.DATA_CONTRACT);
+        var dataMemberAttr = compilation.GetTypeByMetadataName(WellKnownTypeNames.DATA_MEMBER);
+        var ignoreDataMemberAttr = compilation.GetTypeByMetadataName(WellKnownTypeNames.IGNORE_DATA_MEMBER);
+        var jsonIgnoreAttr = compilation.GetTypeByMetadataName(WellKnownTypeNames.JSON_IGNORE);
+        var openJsonAttr = compilation.GetTypeByMetadataName(WellKnownTypeNames.OPEN_JSON_SERIALIZER_CONTEXT);
+        var jsonContextBase = compilation.GetTypeByMetadataName(WellKnownTypeNames.JSON_SERIALIZER_CONTEXT);
 
         if (openJsonAttr is null)
         {
@@ -167,10 +161,7 @@ public static class JsonSerializableRootCollector
         }
     }
 
-    private static bool HasOpenJsonContextAttribute(
-        INamedTypeSymbol symbol,
-        INamedTypeSymbol? openJsonAttr
-    )
+    private static bool HasOpenJsonContextAttribute(INamedTypeSymbol symbol, INamedTypeSymbol? openJsonAttr)
     {
         if (openJsonAttr is not null && HasAttribute(symbol, openJsonAttr))
         {
@@ -187,10 +178,7 @@ public static class JsonSerializableRootCollector
             }
 
             var display = attribute.AttributeClass?.ToDisplayString();
-            if (
-                display is not null
-                && display.EndsWith("OpenJsonSerializerContextAttribute", StringComparison.Ordinal)
-            )
+            if (display is not null && display.EndsWith("OpenJsonSerializerContextAttribute", StringComparison.Ordinal))
             {
                 return true;
             }
@@ -240,10 +228,7 @@ public static class JsonSerializableRootCollector
                 return;
             }
 
-            var include =
-                error.Name == "List"
-                    ? options.IncludeList
-                    : options.IncludeDeclaredCollectionInterfaces;
+            var include = error.Name == "List" ? options.IncludeList : options.IncludeDeclaredCollectionInterfaces;
             if (include)
             {
                 var display =
@@ -273,13 +258,7 @@ public static class JsonSerializableRootCollector
             var key = StripNrt(error.TypeArguments[0]);
             var value = StripNrt(error.TypeArguments[1]);
             if (
-                ContainsNonJsonFrameworkGraph(
-                    key,
-                    dataContractAttr,
-                    ignoreDataMemberAttr,
-                    jsonIgnoreAttr,
-                    poisonCache
-                )
+                ContainsNonJsonFrameworkGraph(key, dataContractAttr, ignoreDataMemberAttr, jsonIgnoreAttr, poisonCache)
                 || ContainsNonJsonFrameworkGraph(
                     value,
                     dataContractAttr,
@@ -308,10 +287,7 @@ public static class JsonSerializableRootCollector
                     rootsByDisplay,
                     new DiscoveredRoot(
                         display,
-                        TypeDisplayNameFormatter.ToTypeInfoPropertyNameFromDisplay(
-                            "DictionaryOf",
-                            display
-                        )
+                        TypeDisplayNameFormatter.ToTypeInfoPropertyNameFromDisplay("DictionaryOf", display)
                     )
                 );
             }
@@ -391,9 +367,7 @@ public static class JsonSerializableRootCollector
         var visited = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
         var queue = new Queue<ITypeSymbol>();
         var openGenericSkips = new List<string>();
-        var genericInheritanceWarned = new HashSet<INamedTypeSymbol>(
-            SymbolEqualityComparer.Default
-        );
+        var genericInheritanceWarned = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
         var poisonCache = new Dictionary<ITypeSymbol, bool>(SymbolEqualityComparer.Default);
 
         foreach (var type in GetAllNamedTypes(compilation.Assembly.GlobalNamespace))
@@ -422,12 +396,7 @@ public static class JsonSerializableRootCollector
                     openGenericSkips.Add(type.ToDisplayString());
                 }
                 // Surface the STJ CS0102 footgun on the open definition as well as closed uses.
-                DiagnoseGenericDtoInheritance(
-                    type,
-                    dataContractAttr,
-                    diagnostics,
-                    genericInheritanceWarned
-                );
+                DiagnoseGenericDtoInheritance(type, dataContractAttr, diagnostics, genericInheritanceWarned);
                 continue;
             }
 
@@ -493,16 +462,11 @@ public static class JsonSerializableRootCollector
                     }
                     if (options.IncludeArrays)
                     {
-                        AddArrayRoot(
-                            rootsByDisplay,
-                            array,
-                            mangle: !IsPrimitiveLike(array.ElementType)
-                        );
+                        AddArrayRoot(rootsByDisplay, array, mangle: !IsPrimitiveLike(array.ElementType));
                     }
                     Enqueue(array.ElementType);
                     continue;
-                case INamedTypeSymbol named
-                    when IsSupportedDictionary(named, out var key, out var value):
+                case INamedTypeSymbol named when IsSupportedDictionary(named, out var key, out var value):
                     if (
                         ContainsNonJsonFrameworkGraph(
                             named,
@@ -546,10 +510,7 @@ public static class JsonSerializableRootCollector
                                 rootsByDisplay,
                                 new DiscoveredRoot(
                                     TypeDisplayNameFormatter.ToGlobalDisplayString(named),
-                                    TypeDisplayNameFormatter.ToTypeInfoPropertyName(
-                                        "ListOf",
-                                        element
-                                    )
+                                    TypeDisplayNameFormatter.ToTypeInfoPropertyName("ListOf", element)
                                 )
                             );
                         }
@@ -580,7 +541,6 @@ public static class JsonSerializableRootCollector
                     {
                         RegisterObjectOrEnum(
                             named,
-                            options,
                             rootsByDisplay,
                             dataContractAttr,
                             diagnostics,
@@ -604,7 +564,7 @@ public static class JsonSerializableRootCollector
 
         ResolveShortNameCollisions(rootsByDisplay);
 
-        return rootsByDisplay.Values.ToImmutableArray();
+        return [.. rootsByDisplay.Values];
 
         void Enqueue(ITypeSymbol? type)
         {
@@ -684,13 +644,11 @@ public static class JsonSerializableRootCollector
             return true;
         }
 
-        return type.TypeParameters.Length > 0
-            && type.TypeArguments.Any(a => a is ITypeParameterSymbol);
+        return type.TypeParameters.Length > 0 && type.TypeArguments.Any(a => a is ITypeParameterSymbol);
     }
 
     private static void RegisterObjectOrEnum(
         INamedTypeSymbol type,
-        DiscoveryOptions options,
         SortedDictionary<string, DiscoveredRoot> rootsByDisplay,
         INamedTypeSymbol? dataContractAttr,
         ImmutableArray<DiscoveryDiagnostic>.Builder diagnostics,
@@ -703,12 +661,7 @@ public static class JsonSerializableRootCollector
             return;
         }
 
-        DiagnoseGenericDtoInheritance(
-            type,
-            dataContractAttr,
-            diagnostics,
-            genericInheritanceWarned
-        );
+        DiagnoseGenericDtoInheritance(type, dataContractAttr, diagnostics, genericInheritanceWarned);
 
         // Abstract DataContracts are bases. Rooting the closed generic base alongside
         // a concrete derived type hangs STJ.
@@ -721,10 +674,7 @@ public static class JsonSerializableRootCollector
         // Do not also emit T[] / List<T> for every object — that triples STJ roots and
         // makes CoreCompile never finish on large graphs. Collection shapes are
         // registered when they appear as members.
-        AddRoot(
-            rootsByDisplay,
-            new DiscoveredRoot(TypeDisplayNameFormatter.ToGlobalDisplayString(type))
-        );
+        AddRoot(rootsByDisplay, new DiscoveredRoot(TypeDisplayNameFormatter.ToGlobalDisplayString(type)));
     }
 
     /// <summary>
@@ -743,39 +693,19 @@ public static class JsonSerializableRootCollector
             return;
         }
 
-        if (
-            type.BaseType is not { SpecialType: not SpecialType.System_Object } baseType
-            || !baseType.IsGenericType
-        )
+        if (type.BaseType is not { SpecialType: not SpecialType.System_Object } baseType || !baseType.IsGenericType)
         {
             return;
         }
 
         if (
-            !HasNamedAttribute(
-                baseType.OriginalDefinition,
-                dataContractAttr,
-                "DataContractAttribute",
-                "DataContract"
-            )
-            && !HasNamedAttribute(
-                baseType,
-                dataContractAttr,
-                "DataContractAttribute",
-                "DataContract"
-            )
+            !HasNamedAttribute(baseType.OriginalDefinition, dataContractAttr, "DataContractAttribute", "DataContract")
+            && !HasNamedAttribute(baseType, dataContractAttr, "DataContractAttribute", "DataContract")
         )
         {
             // Also accept when the open generic definition carries the attribute (common case).
             var openBase = baseType.OriginalDefinition;
-            if (
-                !HasNamedAttribute(
-                    openBase,
-                    dataContractAttr,
-                    "DataContractAttribute",
-                    "DataContract"
-                )
-            )
+            if (!HasNamedAttribute(openBase, dataContractAttr, "DataContractAttribute", "DataContract"))
             {
                 // Still diagnose if both sides are DataContract-shaped via attribute name fallback
                 // on either the constructed or definition form — already covered above.
@@ -818,10 +748,7 @@ public static class JsonSerializableRootCollector
         );
     }
 
-    private static bool SharesTypeArgumentsWithBase(
-        INamedTypeSymbol derived,
-        INamedTypeSymbol baseType
-    )
+    private static bool SharesTypeArgumentsWithBase(INamedTypeSymbol derived, INamedTypeSymbol baseType)
     {
         // Match when every base type argument appears in the derived type argument list
         // in the same order for the overlapping prefix (covers Derived<T> : Base<T> and
@@ -838,12 +765,7 @@ public static class JsonSerializableRootCollector
 
         for (var i = 0; i < baseType.TypeArguments.Length; i++)
         {
-            if (
-                !SymbolEqualityComparer.Default.Equals(
-                    baseType.TypeArguments[i],
-                    derived.TypeArguments[i]
-                )
-            )
+            if (!SymbolEqualityComparer.Default.Equals(baseType.TypeArguments[i], derived.TypeArguments[i]))
             {
                 return false;
             }
@@ -859,9 +781,7 @@ public static class JsonSerializableRootCollector
     )
     {
         var display = TypeDisplayNameFormatter.ToGlobalDisplayString(array);
-        string? name = mangle
-            ? TypeDisplayNameFormatter.ToTypeInfoPropertyName("ArrayOf", array.ElementType)
-            : null;
+        var name = mangle ? TypeDisplayNameFormatter.ToTypeInfoPropertyName("ArrayOf", array.ElementType) : null;
         AddRoot(rootsByDisplay, new DiscoveredRoot(display, name));
     }
 
@@ -879,10 +799,7 @@ public static class JsonSerializableRootCollector
         AddRoot(rootsByDisplay, new DiscoveredRoot(display, name));
     }
 
-    private static void AddRoot(
-        SortedDictionary<string, DiscoveredRoot> rootsByDisplay,
-        DiscoveredRoot root
-    )
+    private static void AddRoot(SortedDictionary<string, DiscoveredRoot> rootsByDisplay, DiscoveredRoot root)
     {
         if (string.IsNullOrWhiteSpace(root.TypeDisplayName))
         {
@@ -900,10 +817,7 @@ public static class JsonSerializableRootCollector
             else if (
                 existing.TypeInfoPropertyName is not null
                 && root.TypeInfoPropertyName is not null
-                && existing.TypeInfoPropertyName.StartsWith(
-                    "CollectionOf_",
-                    StringComparison.Ordinal
-                )
+                && existing.TypeInfoPropertyName.StartsWith("CollectionOf_", StringComparison.Ordinal)
                 && root.TypeInfoPropertyName.StartsWith("ListOf_", StringComparison.Ordinal)
             )
             {
@@ -920,9 +834,7 @@ public static class JsonSerializableRootCollector
     /// If two non-wrapper roots would still share the same STJ short name (same type name,
     /// different namespaces), assign unique TypeInfoPropertyName values.
     /// </summary>
-    private static void ResolveShortNameCollisions(
-        SortedDictionary<string, DiscoveredRoot> rootsByDisplay
-    )
+    private static void ResolveShortNameCollisions(SortedDictionary<string, DiscoveredRoot> rootsByDisplay)
     {
         // Approximate STJ short names for roots that still use the default.
         var groups = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -965,9 +877,7 @@ public static class JsonSerializableRootCollector
         EnsureUniquePropertyNames(rootsByDisplay);
     }
 
-    private static void EnsureUniquePropertyNames(
-        SortedDictionary<string, DiscoveredRoot> rootsByDisplay
-    )
+    private static void EnsureUniquePropertyNames(SortedDictionary<string, DiscoveredRoot> rootsByDisplay)
     {
         var used = new HashSet<string>(StringComparer.Ordinal);
         var ordered = rootsByDisplay.Keys.ToList();
@@ -1090,13 +1000,14 @@ public static class JsonSerializableRootCollector
     )
     {
         var cycleInSubtree = false;
+        var visiting = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
         return ContainsNonJsonFrameworkGraph(
             type,
             dataContractAttr,
             ignoreDataMemberAttr,
             jsonIgnoreAttr,
             cache,
-            new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default),
+            visiting,
             ref cycleInSubtree
         );
     }
@@ -1190,12 +1101,7 @@ public static class JsonSerializableRootCollector
             return false;
         }
 
-        var isDataContract = HasNamedAttribute(
-            named,
-            dataContractAttr,
-            "DataContractAttribute",
-            "DataContract"
-        );
+        var isDataContract = HasNamedAttribute(named, dataContractAttr, "DataContractAttribute", "DataContract");
 
         if (
             isDataContract
@@ -1281,25 +1187,18 @@ public static class JsonSerializableRootCollector
             }
 
             if (
-                HasNamedAttribute(
-                    member,
-                    ignoreDataMemberAttr,
-                    "IgnoreDataMemberAttribute",
-                    "IgnoreDataMember"
-                ) || HasNamedAttribute(member, jsonIgnoreAttr, "JsonIgnoreAttribute", "JsonIgnore")
+                HasNamedAttribute(member, ignoreDataMemberAttr, "IgnoreDataMemberAttribute", "IgnoreDataMember")
+                || HasNamedAttribute(member, jsonIgnoreAttr, "JsonIgnoreAttribute", "JsonIgnore")
             )
             {
                 continue;
             }
 
-            ITypeSymbol? memberType = member switch
+            var memberType = member switch
             {
                 IPropertySymbol p
                     when includeNonPublic
-                        || (
-                            p.DeclaredAccessibility == Accessibility.Public
-                            && p.GetMethod is not null
-                        ) => p.Type,
+                        || (p.DeclaredAccessibility == Accessibility.Public && p.GetMethod is not null) => p.Type,
                 // STJ does not serialize fields unless IncludeFields / [JsonInclude].
                 // DataContract graphs still walk fields (DataMember can be on a field).
                 IFieldSymbol f when includeNonPublic => f.Type,
@@ -1364,11 +1263,7 @@ public static class JsonSerializableRootCollector
     }
 
     private static bool IsNonJsonFrameworkType(ITypeSymbol type, bool requireNamespace) =>
-        IsNonJsonFrameworkTypeName(
-            type.Name,
-            type.ContainingNamespace?.ToDisplayString(),
-            requireNamespace
-        );
+        IsNonJsonFrameworkTypeName(type.Name, type.ContainingNamespace?.ToDisplayString(), requireNamespace);
 
     private static bool IsNonJsonFrameworkTypeName(string name) =>
         IsNonJsonFrameworkTypeName(name, ns: null, requireNamespace: false);
@@ -1421,14 +1316,7 @@ public static class JsonSerializableRootCollector
 
         foreach (var member in members)
         {
-            if (
-                HasNamedAttribute(
-                    member,
-                    ignoreDataMemberAttr,
-                    "IgnoreDataMemberAttribute",
-                    "IgnoreDataMember"
-                )
-            )
+            if (HasNamedAttribute(member, ignoreDataMemberAttr, "IgnoreDataMemberAttribute", "IgnoreDataMember"))
             {
                 continue;
             }
@@ -1448,10 +1336,7 @@ public static class JsonSerializableRootCollector
             else
             {
                 // Fallback: public readable instance properties on DataContract types.
-                if (
-                    member
-                    is not IPropertySymbol { DeclaredAccessibility: Accessibility.Public } prop
-                )
+                if (member is not IPropertySymbol { DeclaredAccessibility: Accessibility.Public } prop)
                 {
                     continue;
                 }
@@ -1474,12 +1359,7 @@ public static class JsonSerializableRootCollector
 
         if (
             type.BaseType is { SpecialType: not SpecialType.System_Object } baseType
-            && HasNamedAttribute(
-                baseType,
-                dataContractAttr,
-                "DataContractAttribute",
-                "DataContract"
-            )
+            && HasNamedAttribute(baseType, dataContractAttr, "DataContractAttribute", "DataContract")
         )
         {
             enqueue(baseType);
@@ -1534,8 +1414,7 @@ public static class JsonSerializableRootCollector
         foreach (var iface in named.AllInterfaces)
         {
             if (
-                iface.OriginalDefinition.SpecialType
-                    == SpecialType.System_Collections_Generic_IEnumerable_T
+                iface.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T
                 && iface.TypeArguments.Length == 1
             )
             {
@@ -1547,11 +1426,7 @@ public static class JsonSerializableRootCollector
         return false;
     }
 
-    private static bool IsSupportedDictionary(
-        INamedTypeSymbol named,
-        out ITypeSymbol key,
-        out ITypeSymbol value
-    )
+    private static bool IsSupportedDictionary(INamedTypeSymbol named, out ITypeSymbol key, out ITypeSymbol value)
     {
         key = null!;
         value = null!;
@@ -1574,10 +1449,7 @@ public static class JsonSerializableRootCollector
 
         foreach (var iface in named.AllInterfaces)
         {
-            if (
-                iface.TypeArguments.Length == 2
-                && IsKnownDictionaryDefinition(iface.OriginalDefinition)
-            )
+            if (iface.TypeArguments.Length == 2 && IsKnownDictionaryDefinition(iface.OriginalDefinition))
             {
                 key = iface.TypeArguments[0];
                 value = iface.TypeArguments[1];
@@ -1588,17 +1460,12 @@ public static class JsonSerializableRootCollector
         return false;
     }
 
-    private static ITypeSymbol StripNrt(ITypeSymbol type) =>
-        type.WithNullableAnnotation(NullableAnnotation.None);
+    private static ITypeSymbol StripNrt(ITypeSymbol type) => type.WithNullableAnnotation(NullableAnnotation.None);
 
     private static ITypeSymbol UnwrapNullable(ITypeSymbol type)
     {
         if (
-            type
-                is INamedTypeSymbol
-                {
-                    OriginalDefinition.SpecialType: SpecialType.System_Nullable_T
-                } n
+            type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } n
             && n.TypeArguments.Length == 1
         )
         {
@@ -1618,19 +1485,14 @@ public static class JsonSerializableRootCollector
         catch (NullReferenceException)
         {
             // Mixed task-host / consumer BCL refs can NRE inside AttributeUsage decode.
-            return ImmutableArray<AttributeData>.Empty;
+            return [];
         }
     }
 
     private static bool HasAttribute(ISymbol symbol, INamedTypeSymbol attributeType) =>
-        TryGetAttributes(symbol)
-            .Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attributeType));
+        TryGetAttributes(symbol).Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attributeType));
 
-    private static bool HasNamedAttribute(
-        ISymbol symbol,
-        INamedTypeSymbol? attributeType,
-        params string[] names
-    )
+    private static bool HasNamedAttribute(ISymbol symbol, INamedTypeSymbol? attributeType, params string[] names)
     {
         if (attributeType is not null && HasAttribute(symbol, attributeType))
         {
@@ -1646,10 +1508,7 @@ public static class JsonSerializableRootCollector
             }
 
             var display = attribute.AttributeClass?.ToDisplayString();
-            if (
-                display is not null
-                && names.Any(n => display.EndsWith(n, StringComparison.Ordinal))
-            )
+            if (display is not null && names.Any(n => display.EndsWith(n, StringComparison.Ordinal)))
             {
                 return true;
             }

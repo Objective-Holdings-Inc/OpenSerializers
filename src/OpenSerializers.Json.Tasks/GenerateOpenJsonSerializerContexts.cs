@@ -72,9 +72,7 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
         {
             Directory.CreateDirectory(OutputDirectory);
 
-            var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(
-                ParseLangVersion(LangVersion)
-            );
+            var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(ParseLangVersion(LangVersion));
             var trees = new List<SyntaxTree>
             {
                 // SDK ImplicitUsings live in obj/*.GlobalUsings.g.cs, which is often
@@ -82,7 +80,7 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
                 // Without these, List<T> / IReadOnlyList<T> members are ErrorType
                 // and never become JSON roots — consumers then add csproj flags.
                 CSharpSyntaxTree.ParseText(
-                    DiscoveryImplicitUsings,
+                    DISCOVERY_IMPLICIT_USINGS,
                     parseOptions,
                     path: "__OpenJson_ImplicitUsings.cs"
                 ),
@@ -113,9 +111,7 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
             var tpa = (string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES");
             if (!string.IsNullOrEmpty(tpa))
             {
-                foreach (
-                    var path in tpa.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-                )
+                foreach (var path in tpa.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
                 {
                     TryAddReference(references, path);
                 }
@@ -188,9 +184,7 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
             // Clean stale generated files.
             if (Directory.Exists(OutputDirectory))
             {
-                foreach (
-                    var existing in Directory.EnumerateFiles(OutputDirectory, "*.OpenJson.g.cs")
-                )
+                foreach (var existing in Directory.EnumerateFiles(OutputDirectory, "*.OpenJson.g.cs"))
                 {
                     var name = Path.GetFileName(existing);
                     if (!writtenNames.Contains(name))
@@ -200,7 +194,7 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
                 }
             }
 
-            GeneratedFiles = generated.ToArray();
+            GeneratedFiles = [.. generated];
 
             // Never stamp a failed or empty-but-expected generation run. A stamp without
             // *.OpenJson.g.cs makes the MSBuild target look up-to-date forever.
@@ -215,9 +209,7 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
                 && generated.Count == 0
             )
             {
-                Log.LogError(
-                    "OSJ0006: OpenJson contexts were discovered but no generated sources were written."
-                );
+                Log.LogError("OSJ0006: OpenJson contexts were discovered but no generated sources were written.");
                 DeleteStamp(OutputDirectory);
                 return false;
             }
@@ -230,10 +222,7 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
 #pragma warning disable CA1031
         catch (Exception ex)
         {
-            Log.LogError(
-                "OSJ0006: Failed to generate OpenJson serializer contexts: {0}",
-                ex.ToString()
-            );
+            Log.LogError("OSJ0006: Failed to generate OpenJson serializer contexts: {0}", ex.ToString());
             return false;
         }
 #pragma warning restore CA1031
@@ -255,11 +244,9 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
         }
     }
 
-    private static readonly Encoding Utf8NoBom = new UTF8Encoding(
-        encoderShouldEmitUTF8Identifier: false
-    );
+    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
-    private const string DiscoveryImplicitUsings = """
+    private const string DISCOVERY_IMPLICIT_USINGS = """
         global using System;
         global using System.Collections.Generic;
         global using System.IO;

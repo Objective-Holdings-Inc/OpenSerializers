@@ -64,11 +64,7 @@ public sealed class SingleBuildTests
         build1.ExitCode.Should().Be(0, because: build1.Output);
         build1.Output.Should().NotContain("SYSLIB1031");
 
-        var generated = Directory.GetFiles(
-            consumer,
-            "*.OpenJson.g.cs",
-            SearchOption.AllDirectories
-        );
+        var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
         generated.Should().NotBeEmpty("generated OpenJson file should exist after one build");
         var generatedText = File.ReadAllText(generated[0]);
         generatedText.Should().Contain("FooDto");
@@ -89,11 +85,7 @@ public sealed class SingleBuildTests
             """
         );
         _feed.Dotnet(consumer, "build --nologo").ExitCode.Should().Be(0);
-        var generated2 = Directory.GetFiles(
-            consumer,
-            "*.OpenJson.g.cs",
-            SearchOption.AllDirectories
-        );
+        var generated2 = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
         File.ReadAllText(generated2.Single()).Should().Contain("BarDto");
     }
 
@@ -161,9 +153,7 @@ public sealed class SingleBuildTests
         build.Output.Should().NotContain("SYSLIB1031");
         build.Output.Should().NotContain("error CS");
 
-        var generated = Directory
-            .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
-            .Single();
+        var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single();
         var text = File.ReadAllText(generated);
         text.Should().Contain("ListMoneyDetailsDto");
         text.Should().Contain("TypeInfoPropertyName = \"ListOf_");
@@ -226,9 +216,7 @@ public sealed class SingleBuildTests
 
         var build = _feed.Dotnet(consumer, "build --nologo");
         build.ExitCode.Should().Be(0, because: build.Output);
-        var generated = Directory
-            .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
-            .Single();
+        var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single();
         var text = File.ReadAllText(generated);
         text.Should().Contain("List<");
         text.Should().Contain("IReadOnlyList");
@@ -296,11 +284,7 @@ public sealed class SingleBuildTests
         // Discovery must surface OSJ0009 rather than only a cryptic STJ CS0102.
         build.Output.Should().Contain("OSJ0009", because: build.Output);
 
-        var generated = Directory.GetFiles(
-            consumer,
-            "*.OpenJson.g.cs",
-            SearchOption.AllDirectories
-        );
+        var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
         generated.Should().NotBeEmpty(because: build.Output);
         var text = File.ReadAllText(generated[0]);
         text.Should().Contain("QueryGroupResultDto");
@@ -344,11 +328,7 @@ public sealed class SingleBuildTests
         var build1 = _feed.Dotnet(consumer, "build --nologo");
         build1.ExitCode.Should().Be(0, because: build1.Output);
 
-        var generated = Directory.GetFiles(
-            consumer,
-            "*.OpenJson.g.cs",
-            SearchOption.AllDirectories
-        );
+        var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
         generated.Should().NotBeEmpty("generated OpenJson file should exist after first build");
         var stamps = Directory.GetFiles(consumer, "stamp.openjson", SearchOption.AllDirectories);
         stamps.Should().NotBeEmpty("stamp.openjson should exist after first build");
@@ -358,10 +338,7 @@ public sealed class SingleBuildTests
             File.Delete(path);
         }
 
-        Directory
-            .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
-            .Should()
-            .BeEmpty();
+        Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Should().BeEmpty();
         File.Exists(stamps[0]).Should().BeTrue("stamp must remain so this is an incremental skip");
 
         var incremental = _feed.Dotnet(consumer, "build --nologo");
@@ -373,11 +350,7 @@ public sealed class SingleBuildTests
             .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
             .Should()
             .NotBeEmpty("incremental build must regenerate *.OpenJson.g.cs when stamp is stale");
-        File.ReadAllText(
-                Directory
-                    .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
-                    .Single()
-            )
+        File.ReadAllText(Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single())
             .Should()
             .Contain("FooDto");
     }
@@ -438,12 +411,12 @@ public sealed class SingleBuildTests
         var generatedTime = File.GetLastWriteTimeUtc(generated);
         var dllTime = File.GetLastWriteTimeUtc(dll);
 
-        const string skipGenerate =
+        const string SKIP_GENERATE =
             "Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date";
 
         var incremental = _feed.Dotnet(consumer, "build -v:n --nologo");
         incremental.ExitCode.Should().Be(0, because: incremental.Output);
-        incremental.Output.Should().Contain(skipGenerate, because: incremental.Output);
+        incremental.Output.Should().Contain(SKIP_GENERATE, because: incremental.Output);
         incremental
             .Output.Should()
             .Contain(
@@ -458,7 +431,7 @@ public sealed class SingleBuildTests
         File.AppendAllText(Path.Combine(consumer, "Models.cs"), "\n// touch for rediscovery\n");
         var afterTouch = _feed.Dotnet(consumer, "build -v:n --nologo");
         afterTouch.ExitCode.Should().Be(0, because: afterTouch.Output);
-        afterTouch.Output.Should().NotContain(skipGenerate, because: afterTouch.Output);
+        afterTouch.Output.Should().NotContain(SKIP_GENERATE, because: afterTouch.Output);
     }
 
     [Fact]
@@ -517,11 +490,11 @@ public sealed class SingleBuildTests
             .Contain("BarDto");
 
         File.Delete(Path.Combine(consumer, "BarDto.cs"));
-        const string skipGenerate =
+        const string SKIP_GENERATE =
             "Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date";
         var afterDelete = _feed.Dotnet(consumer, "build -v:n --nologo");
         afterDelete.ExitCode.Should().Be(0, because: afterDelete.Output);
-        afterDelete.Output.Should().NotContain(skipGenerate, because: afterDelete.Output);
+        afterDelete.Output.Should().NotContain(SKIP_GENERATE, because: afterDelete.Output);
         File.ReadAllText(
                 Directory
                     .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
@@ -564,11 +537,11 @@ public sealed class SingleBuildTests
         var build1 = _feed.Dotnet(consumer, "build --nologo");
         build1.ExitCode.Should().Be(0, because: build1.Output);
 
-        const string skipGenerate =
+        const string SKIP_GENERATE =
             "Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date";
         var afterOption = _feed.Dotnet(consumer, "build -v:n --nologo -p:OpenJsonEmitArrays=false");
         afterOption.ExitCode.Should().Be(0, because: afterOption.Output);
-        afterOption.Output.Should().NotContain(skipGenerate, because: afterOption.Output);
+        afterOption.Output.Should().NotContain(SKIP_GENERATE, because: afterOption.Output);
     }
 
     [Fact]
@@ -715,11 +688,7 @@ public sealed class PackageFeedFixture : IDisposable
     public PackageFeedFixture()
     {
         RepoRoot = FindRepoRoot();
-        Artifacts = Path.Combine(
-            Path.GetTempPath(),
-            "openjson-pkg-tests",
-            Guid.NewGuid().ToString("N")
-        );
+        Artifacts = Path.Combine(Path.GetTempPath(), "openjson-pkg-tests", Guid.NewGuid().ToString("N"));
         Feed = Path.Combine(Artifacts, "feed");
         Directory.CreateDirectory(Feed);
 
@@ -728,10 +697,7 @@ public sealed class PackageFeedFixture : IDisposable
         PackageVersion = baseVersion + "-pkg.a" + Guid.NewGuid().ToString("N")[..8];
 
         // Single pack for the whole class. Sequential, and skip rebuild when CI already built Tasks.
-        var jsonCsproj = Path.Combine(
-            RepoRoot,
-            "src/OpenSerializers.Json/OpenSerializers.Json.csproj"
-        );
+        var jsonCsproj = Path.Combine(RepoRoot, "src/OpenSerializers.Json/OpenSerializers.Json.csproj");
         var taskDll = Path.Combine(
             RepoRoot,
             "src/OpenSerializers.Json.Tasks/bin/Release/net10.0/OpenSerializers.Json.Tasks.dll"
@@ -801,8 +767,7 @@ public sealed class PackageFeedFixture : IDisposable
         return consumer;
     }
 
-    public (int ExitCode, string Output) Dotnet(string cwd, string args) =>
-        Run(cwd, "dotnet", args);
+    public (int ExitCode, string Output) Dotnet(string cwd, string args) => Run(cwd, "dotnet", args);
 
     public void Dispose()
     {

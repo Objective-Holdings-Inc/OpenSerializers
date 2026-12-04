@@ -2,10 +2,18 @@
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <AnalysisLevel>latest-all</AnalysisLevel>
+    <ImplicitUsings>enable</ImplicitUsings>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsAsErrors>Nullable</WarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900;NU1901;NU1902;NU1903;NU1904;NU1905</WarningsNotAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>IDE0053;IDE0055;IDE0021</NoWarn>
+    <TieredPGO>true</TieredPGO>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <MeziantouAnalysisMode>None</MeziantouAnalysisMode>
+    <!-- Keep C# Dev Kit project-data writes beside each project so atomic file operations stay on the repository volume. -->
+    <EnableProjectDataInProjectFolder>true</EnableProjectDataInProjectFolder>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'"

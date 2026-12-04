@@ -22,8 +22,7 @@ internal static class TypeDisplayNameFormatter
 
     public static string ToGlobalDisplayString(ITypeSymbol type) => type.ToDisplayString(Format);
 
-    public static string ToArrayDisplayString(ITypeSymbol elementType) =>
-        ToGlobalDisplayString(elementType) + "[]";
+    public static string ToArrayDisplayString(ITypeSymbol elementType) => ToGlobalDisplayString(elementType) + "[]";
 
     public static string ToListDisplayString(ITypeSymbol elementType) =>
         "global::System.Collections.Generic.List<" + ToGlobalDisplayString(elementType) + ">";

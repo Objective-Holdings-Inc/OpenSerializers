@@ -49,11 +49,7 @@ public sealed class DiscoveredRoot : IComparable<DiscoveredRoot>, IEquatable<Dis
     public bool Equals(DiscoveredRoot? other) =>
         other is not null
         && string.Equals(TypeDisplayName, other.TypeDisplayName, StringComparison.Ordinal)
-        && string.Equals(
-            TypeInfoPropertyName,
-            other.TypeInfoPropertyName,
-            StringComparison.Ordinal
-        );
+        && string.Equals(TypeInfoPropertyName, other.TypeInfoPropertyName, StringComparison.Ordinal);
 
     /// <inheritdoc />
     public override bool Equals(object? obj) => obj is DiscoveredRoot other && Equals(other);
@@ -63,17 +59,13 @@ public sealed class DiscoveredRoot : IComparable<DiscoveredRoot>, IEquatable<Dis
 
     /// <inheritdoc />
     public override string ToString() =>
-        TypeInfoPropertyName is null
-            ? TypeDisplayName
-            : $"{TypeDisplayName} => {TypeInfoPropertyName}";
+        TypeInfoPropertyName is null ? TypeDisplayName : $"{TypeDisplayName} => {TypeInfoPropertyName}";
 
     /// <summary>Equality by type display name and TypeInfoPropertyName.</summary>
-    public static bool operator ==(DiscoveredRoot? left, DiscoveredRoot? right) =>
-        Equals(left, right);
+    public static bool operator ==(DiscoveredRoot? left, DiscoveredRoot? right) => Equals(left, right);
 
     /// <summary>Inequality by type display name and TypeInfoPropertyName.</summary>
-    public static bool operator !=(DiscoveredRoot? left, DiscoveredRoot? right) =>
-        !Equals(left, right);
+    public static bool operator !=(DiscoveredRoot? left, DiscoveredRoot? right) => !Equals(left, right);
 
     /// <summary>Ordinal comparison of type display name, then TypeInfoPropertyName.</summary>
     public static bool operator <(DiscoveredRoot? left, DiscoveredRoot? right) =>

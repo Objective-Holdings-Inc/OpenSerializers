@@ -41,11 +41,7 @@ var order = new OrderDto
 var json = JsonSerializer.Serialize(order, options);
 Console.WriteLine(json);
 var roundTrip = JsonSerializer.Deserialize<OrderDto>(json, options);
-Console.WriteLine(
-    roundTrip is null
-        ? "deserialize-failed"
-        : $"ok:{roundTrip.Customer.Name}:{roundTrip.Items.Count}"
-);
+Console.WriteLine(roundTrip is null ? "deserialize-failed" : $"ok:{roundTrip.Customer.Name}:{roundTrip.Items.Count}");
 var arrayJson = JsonSerializer.Serialize(new[] { order }, options);
 _ = JsonSerializer.Deserialize<OrderDto[]>(arrayJson, options);
 Console.WriteLine("array-ok");

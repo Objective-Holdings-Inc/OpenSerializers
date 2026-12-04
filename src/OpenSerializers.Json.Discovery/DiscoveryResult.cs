@@ -12,10 +12,7 @@ public sealed class DiscoveryResult
     /// </summary>
     /// <param name="contexts">One entry per <c>[OpenJsonSerializerContext]</c> type.</param>
     /// <param name="diagnostics">Compilation-level diagnostics (not per-context).</param>
-    public DiscoveryResult(
-        ImmutableArray<DiscoveredContext> contexts,
-        ImmutableArray<DiscoveryDiagnostic> diagnostics
-    )
+    public DiscoveryResult(ImmutableArray<DiscoveredContext> contexts, ImmutableArray<DiscoveryDiagnostic> diagnostics)
     {
         Contexts = contexts;
         Diagnostics = diagnostics;

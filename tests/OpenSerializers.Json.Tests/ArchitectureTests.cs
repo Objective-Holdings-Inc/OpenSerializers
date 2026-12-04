@@ -18,10 +18,7 @@ public sealed class ArchitectureTests
         )
         {
             assembly.GetName().Name.Should().StartWith("OpenSerializers.");
-            var names = assembly
-                .GetReferencedAssemblies()
-                .Select(a => a.Name ?? string.Empty)
-                .ToArray();
+            var names = assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty).ToArray();
             names
                 .Should()
                 .OnlyContain(

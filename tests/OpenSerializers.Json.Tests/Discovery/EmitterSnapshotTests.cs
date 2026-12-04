@@ -8,7 +8,7 @@ public sealed class EmitterSnapshotTests
     [Fact]
     public Task KitchenSink_emit_snapshot()
     {
-        const string source = """
+        const string SOURCE = """
             using System;
             using System.Collections.Generic;
             using System.Runtime.Serialization;
@@ -38,7 +38,7 @@ public sealed class EmitterSnapshotTests
             public partial class AppJsonContext : JsonSerializerContext;
             """;
 
-        var compilation = CompilationHelper.Create(source);
+        var compilation = CompilationHelper.Create(SOURCE);
         var result = JsonSerializableRootCollector.Collect(compilation);
         var emit = OpenJsonContextSourceEmitter.Emit(result.Contexts[0]);
         return Verify(emit);

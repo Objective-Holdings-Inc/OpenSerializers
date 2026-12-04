@@ -35,6 +35,5 @@ public sealed class DiscoveryOptions
     /// <summary>
     /// Controls OSJ0004 noise for skipped open generic DataContract types. Default: Summary.
     /// </summary>
-    public OpenGenericWarningMode OpenGenericWarningMode { get; init; } =
-        OpenGenericWarningMode.Summary;
+    public OpenGenericWarningMode OpenGenericWarningMode { get; init; } = OpenGenericWarningMode.Summary;
 }

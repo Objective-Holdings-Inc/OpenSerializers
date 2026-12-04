@@ -2,13 +2,11 @@ namespace OpenSerializers.Json.Discovery;
 
 internal static class WellKnownTypeNames
 {
-    public const string DataContract = "System.Runtime.Serialization.DataContractAttribute";
-    public const string DataMember = "System.Runtime.Serialization.DataMemberAttribute";
-    public const string IgnoreDataMember = "System.Runtime.Serialization.IgnoreDataMemberAttribute";
-    public const string EnumMember = "System.Runtime.Serialization.EnumMemberAttribute";
-    public const string JsonIgnore = "System.Text.Json.Serialization.JsonIgnoreAttribute";
-    public const string JsonSerializerContext =
-        "System.Text.Json.Serialization.JsonSerializerContext";
-    public const string OpenJsonSerializerContext =
-        "OpenSerializers.Json.OpenJsonSerializerContextAttribute";
+    public const string DATA_CONTRACT = "System.Runtime.Serialization.DataContractAttribute";
+    public const string DATA_MEMBER = "System.Runtime.Serialization.DataMemberAttribute";
+    public const string IGNORE_DATA_MEMBER = "System.Runtime.Serialization.IgnoreDataMemberAttribute";
+    public const string ENUM_MEMBER = "System.Runtime.Serialization.EnumMemberAttribute";
+    public const string JSON_IGNORE = "System.Text.Json.Serialization.JsonIgnoreAttribute";
+    public const string JSON_SERIALIZER_CONTEXT = "System.Text.Json.Serialization.JsonSerializerContext";
+    public const string OPEN_JSON_SERIALIZER_CONTEXT = "OpenSerializers.Json.OpenJsonSerializerContextAttribute";
 }
