@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Sample.Contracts\Sample.Contracts.csproj" />
-    <ProjectReference Include="..\..\src\MinimalSerializers.Json\MinimalSerializers.Json.csproj" />
+    <ProjectReference Include="..\..\src\OpenSerializers.Json\OpenSerializers.Json.csproj" />
   </ItemGroup>
 </Project>

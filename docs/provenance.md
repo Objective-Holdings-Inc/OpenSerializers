@@ -45,3 +45,32 @@ Excluded from the import:
 - `PUBLISHING.md` and `scripts/publish-nuget.sh` (this repository does not publish);
 - `.env.example`, source `.editorconfig`, `.gitignore`, `global.json` and `.config/` (this
   repository already has those).
+
+## S2 rename
+
+Behaviour is unchanged. Public surface is the same types and properties with new names.
+
+| From | To |
+| --- | --- |
+| `MinimalSerializers.Json` (package, namespace, assembly, folder) | `OpenSerializers.Json` |
+| `MinimalSerializers.Json.Discovery` | `OpenSerializers.Json.Discovery` |
+| `MinimalSerializers.Json.Tasks` | `OpenSerializers.Json.Tasks` |
+| `MinimalSerializers.Json.Tests` | `OpenSerializers.Json.Tests` |
+| `MinimalSerializers.Json.Package.Tests` | `OpenSerializers.Json.Package.Tests` |
+| `MinimalSerializers.Json.Benchmarks` | `OpenSerializers.Json.Benchmarks` |
+| `MinimalSerializers.slnx` | `OpenSerializers.slnx` |
+| `MinimalJsonSerializerContextAttribute` | `OpenJsonSerializerContextAttribute` |
+| `AddMinimalJsonContext` | `AddOpenJsonContext` |
+| `GenerateMinimalJsonSerializerContexts` | `GenerateOpenJsonSerializerContexts` |
+| `MinimalJsonContextSourceEmitter` | `OpenJsonContextSourceEmitter` |
+| `MinimalJsonSerializerEnabled` | `OpenJsonSerializerEnabled` |
+| `MinimalJsonEmitArrays` | `OpenJsonEmitArrays` |
+| `MinimalJsonEmitList` | `OpenJsonEmitList` |
+| `MinimalJsonEmitDeclaredCollections` | `OpenJsonEmitDeclaredCollections` |
+| `MinimalJsonEmitDictionaries` | `OpenJsonEmitDictionaries` |
+| `MinimalJsonWarnOpenGenerics` | `OpenJsonWarnOpenGenerics` |
+| `MinimalJson_EnableDesignTime` | `OpenJson_EnableDesignTime` |
+| `MinimalJson_*` targets and properties | `OpenJson_*` |
+| `*.MinimalJson.g.cs` | `*.OpenJson.g.cs` |
+| `minimaljson/` intermediates, `stamp.minimaljson` | `openjson/`, `stamp.openjson` |
+| Diagnostic prefix `MSJ` (`MSJ0001`–`MSJ0009`) | `OSJ` (`OSJ0001`–`OSJ0009`) |

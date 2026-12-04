@@ -1,9 +1,9 @@
 using System.Text.Json;
-using MinimalSerializers.Json;
+using OpenSerializers.Json;
 using Sample.Contracts;
 
 var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-options.AddMinimalJsonContext<SampleContractsJsonSerializerContext>();
+options.AddOpenJsonContext<SampleContractsJsonSerializerContext>();
 
 var order = new OrderDto
 {

@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!--
+    CRITICAL: Keep ALL path property VALUES on a single line with no leading/trailing whitespace.
+    Formatters that pretty-print XML will insert newlines and break MSBuild paths (MSB4062).
+    Do not gate UsingTask on Exists(task DLL). Clean CI builds the task before invocation.
+  -->
+  <PropertyGroup>
+    <_OpenJson_PackagedTaskAssembly>$(MSBuildThisFileDirectory)../tasks/net10.0/OpenSerializers.Json.Tasks.dll</_OpenJson_PackagedTaskAssembly>
+    <_OpenJson_RepoTaskCandidate>$(MSBuildThisFileDirectory)../../OpenSerializers.Json.Tasks/bin/$(Configuration)/net10.0/OpenSerializers.Json.Tasks.dll</_OpenJson_RepoTaskCandidate>
+    <_OpenJson_RepoTaskCandidate2>$(MSBuildThisFileDirectory)../../OpenSerializers.Json.Tasks/bin/Debug/net10.0/OpenSerializers.Json.Tasks.dll</_OpenJson_RepoTaskCandidate2>
+    <_OpenJson_TasksProject>$(MSBuildThisFileDirectory)../../OpenSerializers.Json.Tasks/OpenSerializers.Json.Tasks.csproj</_OpenJson_TasksProject>
+
+    <OpenJson_TaskAssembly Condition="'$(OpenJson_TaskAssembly)' == '' and Exists('$(_OpenJson_PackagedTaskAssembly)')">$(_OpenJson_PackagedTaskAssembly)</OpenJson_TaskAssembly>
+    <OpenJson_TaskAssembly Condition="'$(OpenJson_TaskAssembly)' == '' and Exists('$(_OpenJson_RepoTaskCandidate)')">$(_OpenJson_RepoTaskCandidate)</OpenJson_TaskAssembly>
+    <OpenJson_TaskAssembly Condition="'$(OpenJson_TaskAssembly)' == '' and Exists('$(_OpenJson_RepoTaskCandidate2)')">$(_OpenJson_RepoTaskCandidate2)</OpenJson_TaskAssembly>
+    <OpenJson_TaskAssembly Condition="'$(OpenJson_TaskAssembly)' == '' and Exists('$(_OpenJson_TasksProject)')">$(_OpenJson_RepoTaskCandidate)</OpenJson_TaskAssembly>
+    <OpenJson_TaskAssembly Condition="'$(OpenJson_TaskAssembly)' == ''">$(_OpenJson_PackagedTaskAssembly)</OpenJson_TaskAssembly>
+
+    <_OpenJson_BaseOut Condition="'$(IntermediateOutputPath)' != ''">$(IntermediateOutputPath)</_OpenJson_BaseOut>
+    <_OpenJson_BaseOut Condition="'$(_OpenJson_BaseOut)' == ''">$(BaseIntermediateOutputPath)$(Configuration)/$(TargetFramework)/</_OpenJson_BaseOut>
+    <_OpenJson_BaseOut Condition="'$(_OpenJson_BaseOut)' == ''">obj/$(Configuration)/</_OpenJson_BaseOut>
+    <OpenJson_GeneratedDir>$(_OpenJson_BaseOut)openjson/</OpenJson_GeneratedDir>
+    <OpenJson_StampFile>$(OpenJson_GeneratedDir)stamp.openjson</OpenJson_StampFile>
+    <OpenJson_InputsFile>$(OpenJson_GeneratedDir)inputs.openjson</OpenJson_InputsFile>
+  </PropertyGroup>
+
+  <!-- Visual Studio fast up-to-date check: missing stamp means generation still needs to run. -->
+  <ItemGroup Condition="'$(OpenJsonSerializerEnabled)' == 'true'">
+    <UpToDateCheckOutput Include="$(OpenJson_StampFile)" />
+  </ItemGroup>
+
+  <UsingTask TaskName="OpenSerializers.Json.Tasks.GenerateOpenJsonSerializerContexts" AssemblyFile="$(OpenJson_TaskAssembly)" Condition="'$(OpenJson_TaskAssembly)' != ''" />
+
+  <Target Name="OpenJson_EnsureTasksBuilt" BeforeTargets="OpenJson_GenerateContexts" Condition="'$(OpenJsonSerializerEnabled)' == 'true'">
+    <MSBuild Projects="$(_OpenJson_TasksProject)" Targets="Build" Properties="Configuration=$(Configuration);TargetFramework=net10.0;NoBuild=false" Condition="Exists('$(_OpenJson_TasksProject)') and !Exists('$(OpenJson_TaskAssembly)') and '$(NoBuild)' != 'true'" />
+    <PropertyGroup>
+      <OpenJson_TaskAssembly Condition="Exists('$(_OpenJson_PackagedTaskAssembly)')">$(_OpenJson_PackagedTaskAssembly)</OpenJson_TaskAssembly>
+      <OpenJson_TaskAssembly Condition="Exists('$(_OpenJson_RepoTaskCandidate)')">$(_OpenJson_RepoTaskCandidate)</OpenJson_TaskAssembly>
+      <OpenJson_TaskAssembly Condition="(!Exists('$(OpenJson_TaskAssembly)') or '$(OpenJson_TaskAssembly)' == '') and Exists('$(_OpenJson_RepoTaskCandidate2)')">$(_OpenJson_RepoTaskCandidate2)</OpenJson_TaskAssembly>
+    </PropertyGroup>
+    <Error Text="OpenSerializers.Json task assembly was not found at '$(OpenJson_TaskAssembly)'. Build OpenSerializers.Json.Tasks or restore the NuGet package." Condition="!Exists('$(OpenJson_TaskAssembly)')" Code="OSJ0007" />
+  </Target>
+
+  <!-- Must run with no Inputs/Outputs so a missing *.OpenJson.g.cs listed in the
+       stamp is detected before OpenJson_GenerateContexts can skip. Do not delete
+       the stamp merely because the directory has no generated files: projects with
+       no [OpenJsonSerializerContext] (including buildTransitive dependents)
+       write an empty stamp and must stay up-to-date. -->
+  <Target Name="OpenJson_InvalidateStaleStamp" Condition="'$(OpenJsonSerializerEnabled)' == 'true'">
+    <ItemGroup>
+      <_OpenJson_StampLines Remove="@(_OpenJson_StampLines)" />
+      <_OpenJson_StampGenerated Remove="@(_OpenJson_StampGenerated)" />
+      <_OpenJson_MissingGenerated Remove="@(_OpenJson_MissingGenerated)" />
+    </ItemGroup>
+    <ReadLinesFromFile File="$(OpenJson_StampFile)" Condition="Exists('$(OpenJson_StampFile)')">
+      <Output TaskParameter="Lines" ItemName="_OpenJson_StampLines" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <!-- Ignore non-path lines (legacy UTC timestamps). Empty stamps are valid. -->
+      <_OpenJson_StampGenerated Include="@(_OpenJson_StampLines)" Condition="$([System.String]::Copy('%(Identity)').EndsWith('.OpenJson.g.cs'))" />
+      <_OpenJson_MissingGenerated Include="@(_OpenJson_StampGenerated)" Condition="!Exists('%(Identity)')" />
+    </ItemGroup>
+    <Delete Files="$(OpenJson_StampFile)" Condition="'@(_OpenJson_MissingGenerated)' != ''" />
+  </Target>
+
+  <!-- @(Compile)/@(ReferencePath) timestamps do not change when a globbed file or
+       package reference is removed/replaced with an older DLL, and OpenJsonEmit*
+       / LangVersion can change with no file touch. Fingerprint those identities and
+       option values (write-if-different) so GenerateContexts cannot skip with stale roots. -->
+  <Target Name="OpenJson_WriteInputFingerprint" Condition="'$(OpenJsonSerializerEnabled)' == 'true'">
+    <MakeDir Directories="$(OpenJson_GeneratedDir)" />
+    <ItemGroup>
+      <_OpenJson_CompileForFingerprint Remove="@(_OpenJson_CompileForFingerprint)" />
+      <_OpenJson_FingerprintLines Remove="@(_OpenJson_FingerprintLines)" />
+      <_OpenJson_CompileForFingerprint Include="@(Compile)" Condition="!$([System.String]::Copy('%(Identity)').EndsWith('.OpenJson.g.cs'))" />
+      <_OpenJson_FingerprintLines Include="LangVersion=$(LangVersion)" />
+      <_OpenJson_FingerprintLines Include="EmitArrays=$(OpenJsonEmitArrays)" />
+      <_OpenJson_FingerprintLines Include="EmitList=$(OpenJsonEmitList)" />
+      <_OpenJson_FingerprintLines Include="EmitDeclaredCollections=$(OpenJsonEmitDeclaredCollections)" />
+      <_OpenJson_FingerprintLines Include="EmitDictionaries=$(OpenJsonEmitDictionaries)" />
+      <_OpenJson_FingerprintLines Include="WarnOpenGenerics=$(OpenJsonWarnOpenGenerics)" />
+      <_OpenJson_FingerprintLines Include="Task=$(OpenJson_TaskAssembly)" />
+      <_OpenJson_FingerprintLines Include="@(_OpenJson_CompileForFingerprint->'Compile=%(FullPath)')" />
+      <_OpenJson_FingerprintLines Include="@(ReferencePath->'Ref=%(FullPath)')" />
+      <_OpenJson_FingerprintLines Include="@(ReferencePathWithRefAssemblies->'RefAsm=%(FullPath)')" />
+      <_OpenJson_FingerprintLines Include="@(RuntimeCopyLocalItems->'CopyLocal=%(FullPath)')" Condition="'@(RuntimeCopyLocalItems)' != ''" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(OpenJson_InputsFile)" Lines="@(_OpenJson_FingerprintLines)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+  </Target>
+
+  <!-- Outputs must be the stamp file only. MSBuild does not expand ** globs in
+       Target Outputs, so listing $(OpenJson_GeneratedDir)**\*.OpenJson.g.cs
+       is treated as a literal missing path and the target runs every build.
+       Generated .cs files also cannot be Outputs: WriteIfChanged leaves their
+       timestamps older than Inputs, which keeps the target permanently dirty. -->
+  <Target Name="OpenJson_GenerateContexts"
+          BeforeTargets="BeforeCompile;CoreCompile"
+          DependsOnTargets="ResolveAssemblyReferences;OpenJson_EnsureTasksBuilt;OpenJson_InvalidateStaleStamp;OpenJson_WriteInputFingerprint"
+          Condition="'$(OpenJsonSerializerEnabled)' == 'true' and ('$(DesignTimeBuild)' != 'true' or '$(OpenJson_EnableDesignTime)' == 'true') and '$(OpenJson_TaskAssembly)' != ''"
+          Inputs="@(Compile);@(ReferencePath);@(ReferencePathWithRefAssemblies);@(RuntimeCopyLocalItems);$(MSBuildProjectFullPath);$(OpenJson_TaskAssembly);$(OpenJson_InputsFile)"
+          Outputs="$(OpenJson_StampFile)">
+    <MakeDir Directories="$(OpenJson_GeneratedDir)" />
+    <ItemGroup>
+      <_OpenJson_References Remove="@(_OpenJson_References)" />
+      <_OpenJson_References Include="@(ReferencePath)" />
+      <_OpenJson_References Include="@(ReferencePathWithRefAssemblies)" />
+      <_OpenJson_References Include="@(RuntimeCopyLocalItems)" Condition="'@(RuntimeCopyLocalItems)' != ''" />
+    </ItemGroup>
+    <GenerateOpenJsonSerializerContexts CompileFiles="@(Compile)" ReferencePaths="@(_OpenJson_References)" OutputDirectory="$(OpenJson_GeneratedDir)" LangVersion="$(LangVersion)" IncludeArrays="$(OpenJsonEmitArrays)" IncludeList="$(OpenJsonEmitList)" IncludeDeclaredCollectionInterfaces="$(OpenJsonEmitDeclaredCollections)" IncludeDictionaries="$(OpenJsonEmitDictionaries)" WarnOpenGenerics="$(OpenJsonWarnOpenGenerics)">
+      <Output TaskParameter="GeneratedFiles" ItemName="OpenJsonGenerated" />
+    </GenerateOpenJsonSerializerContexts>
+    <ItemGroup>
+      <FileWrites Include="@(OpenJsonGenerated)" />
+      <FileWrites Include="$(OpenJson_StampFile)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="OpenJson_IncludeGenerated" BeforeTargets="BeforeCompile;CoreCompile" DependsOnTargets="OpenJson_GenerateContexts" Condition="'$(OpenJsonSerializerEnabled)' == 'true'">
+    <ItemGroup>
+      <Compile Remove="$(OpenJson_GeneratedDir)**\*.OpenJson.g.cs" />
+      <Compile Include="$(OpenJson_GeneratedDir)**\*.OpenJson.g.cs" Condition="Exists('$(OpenJson_GeneratedDir)')" KeepDuplicates="false" />
+      <!-- Must always record FileWrites. If GenerateContexts is skipped, IncrementalClean
+           would otherwise delete *.OpenJson.g.cs as stale intermediates. -->
+      <FileWrites Include="$(OpenJson_GeneratedDir)**\*.OpenJson.g.cs" />
+      <FileWrites Include="$(OpenJson_StampFile)" />
+      <FileWrites Include="$(OpenJson_InputsFile)" />
+    </ItemGroup>
+  </Target>
+</Project>

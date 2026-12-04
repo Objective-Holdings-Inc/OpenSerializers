@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/OpenSerializers.Json.Benchmarks/OpenSerializers.Json.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Sample.Contracts/Sample.Contracts.csproj" />
+    <Project Path="samples/Sample.Host/Sample.Host.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/OpenSerializers.Json.Discovery/OpenSerializers.Json.Discovery.csproj" />
+    <Project Path="src/OpenSerializers.Json.Tasks/OpenSerializers.Json.Tasks.csproj" />
+    <Project Path="src/OpenSerializers.Json/OpenSerializers.Json.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OpenSerializers.Json.Package.Tests/OpenSerializers.Json.Package.Tests.csproj" />
+    <Project Path="tests/OpenSerializers.Json.Tests/OpenSerializers.Json.Tests.csproj" />
+  </Folder>
+</Solution>

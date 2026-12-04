@@ -11,8 +11,7 @@
   Closed instantiations found on members are registered.
 - **Abstract open generic**: an abstract `[DataContract]` with unbound type parameters, used as
   a base so closed derived types can be roots. Skipped as a root; not a warning by default.
-- **Task**: the MSBuild task that runs before `CoreCompile` and writes `*.MinimalJson.g.cs`
-  (the generated-file suffix is renamed with the package).
+- **Task**: the MSBuild task that runs before `CoreCompile` and writes `*.OpenJson.g.cs`.
 - **STJ path**: System.Text.Json source generation. This repository. REST/OpenAPI JSON and
   other hosts that still need a `JsonSerializerContext`.
 - **Strict wire codec**: OpenTransport.Serialization (JSON and MessagePack readers and writers

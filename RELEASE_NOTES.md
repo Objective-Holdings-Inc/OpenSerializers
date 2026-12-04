@@ -2,7 +2,7 @@
 
 ## 1.0.7
 
-- Incremental builds skip discovery when sources and references are unchanged. Target Outputs no longer use a `**` glob (MSBuild treats that as a missing file, so generation ran every build). Generated files are always recorded in `FileWrites` so IncrementalClean cannot delete them when generation is skipped, which previously forced dependents to rebuild. A write-if-different fingerprint of compile identities and emit options reruns generation when a DTO file is removed or `MinimalJsonEmit*` changes.
+- Incremental builds skip discovery when sources and references are unchanged. Target Outputs no longer use a `**` glob (MSBuild treats that as a missing file, so generation ran every build). Generated files are always recorded in `FileWrites` so IncrementalClean cannot delete them when generation is skipped, which previously forced dependents to rebuild. A write-if-different fingerprint of compile identities and emit options reruns generation when a DTO file is removed or `OpenJsonEmit*` changes.
 - Baseline is .NET 10+. The package targets `net10.0` and `net11.0`; the MSBuild task host is `net10.0`. .NET 8 and .NET 9 TFMs are dropped.
 
 ## 1.0.6
@@ -17,22 +17,22 @@
 
 ## 1.0.5
 
-- Invalidate `stamp.minimaljson` before the incremental skip when `*.MinimalJson.g.cs` is missing, so a leftover stamp cannot produce CS0534 (#7)
+- Invalidate `stamp.openjson` before the incremental skip when `*.OpenJson.g.cs` is missing, so a leftover stamp cannot produce CS0534 (#7)
 
 ## 1.0.4
 
-- MSJ0004 no longer warns for abstract open `[DataContract]` generics (they are still skipped as roots). Closed instantiations stay registered.
+- OSJ0004 no longer warns for abstract open `[DataContract]` generics (they are still skipped as roots). Closed instantiations stay registered.
 
 ## 1.0.3
 
 - Speed up package acceptance tests: pack once per class, disable parallelization (avoids CI hang from concurrent Tasks rebuilds)
-- Includes 1.0.2 fixes: TypeInfoPropertyName for collection roots, MSJ0009 generic inheritance diagnostic, quieter MSJ0004
+- Includes 1.0.2 fixes: TypeInfoPropertyName for collection roots, OSJ0009 generic inheritance diagnostic, quieter OSJ0004
 
 ## 1.0.2
 
 - Assign `TypeInfoPropertyName` for `List<T>` / array / collection roots to avoid SYSLIB1031 collisions with `List*Dto` types (#2)
-- Detect generic DataContract inheritance `Derived<T> : Base<T>` and emit MSJ0009 guidance for the STJ CS0102 footgun (#3)
-- Default MSJ0004 open-generic warnings to a single summary; configure with `MinimalJsonWarnOpenGenerics=summary|all|none` (#5)
+- Detect generic DataContract inheritance `Derived<T> : Base<T>` and emit OSJ0009 guidance for the STJ CS0102 footgun (#3)
+- Default OSJ0004 open-generic warnings to a single summary; configure with `OpenJsonWarnOpenGenerics=summary|all|none` (#5)
 - Package + unit regression tests for `List*Dto` collisions and generic DTO inheritance (#4)
 
 ## 1.0.1
@@ -42,9 +42,9 @@
 
 ## 1.0.0
 
-- Initial release of MinimalSerializers.Json
+- Initial release of OpenSerializers.Json
 - MSBuild pre-compile discovery of `[DataContract]` graphs
 - Emits `[JsonSerializable]` roots including `T`, `T[]`, and `List<T>`
-- `[MinimalJsonSerializerContext]` attribute and `AddMinimalJsonContext<T>()` helper
+- `[OpenJsonSerializerContext]` attribute and `AddOpenJsonContext<T>()` helper
 - Single-build guarantee with buildTransitive packaging
 - Samples, tests, benchmarks, CI/release workflows

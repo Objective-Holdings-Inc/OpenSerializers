@@ -5,8 +5,8 @@
     <RootNamespace>Sample.Contracts</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MinimalSerializers.Json\MinimalSerializers.Json.csproj" />
+    <ProjectReference Include="..\..\src\OpenSerializers.Json\OpenSerializers.Json.csproj" />
   </ItemGroup>
-  <Import Project="..\..\src\MinimalSerializers.Json\build\MinimalSerializers.Json.props" Condition="Exists('..\..\src\MinimalSerializers.Json\build\MinimalSerializers.Json.props')" />
-  <Import Project="..\..\src\MinimalSerializers.Json\build\MinimalSerializers.Json.targets" Condition="Exists('..\..\src\MinimalSerializers.Json\build\MinimalSerializers.Json.targets')" />
+  <Import Project="..\..\src\OpenSerializers.Json\build\OpenSerializers.Json.props" Condition="Exists('..\..\src\OpenSerializers.Json\build\OpenSerializers.Json.props')" />
+  <Import Project="..\..\src\OpenSerializers.Json\build\OpenSerializers.Json.targets" Condition="Exists('..\..\src\OpenSerializers.Json\build\OpenSerializers.Json.targets')" />
 </Project>

@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
-using MinimalSerializers.Json;
+using OpenSerializers.Json;
 
 namespace Sample.Contracts;
 
-[MinimalJsonSerializerContext]
+[OpenJsonSerializerContext]
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 public partial class SampleContractsJsonSerializerContext : JsonSerializerContext;

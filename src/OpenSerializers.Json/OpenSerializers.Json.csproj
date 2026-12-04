@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <IsPackable>true</IsPackable>
+    <PackageId>OpenSerializers.Json</PackageId>
+    <Description>Auto-generate System.Text.Json JsonSerializable roots from DataContract graphs before CoreCompile so the built-in STJ source generator can emit serializers in a single build.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;NU5100</NoWarn>
+    <RootNamespace>OpenSerializers.Json</RootNamespace>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- CRITICAL: keep path values on one line (no leading whitespace). -->
+    <BuildTaskProject>$(MSBuildThisFileDirectory)..\OpenSerializers.Json.Tasks\OpenSerializers.Json.Tasks.csproj</BuildTaskProject>
+    <BuildTaskOutputDir>$(MSBuildThisFileDirectory)..\OpenSerializers.Json.Tasks\bin\$(Configuration)\net10.0\</BuildTaskOutputDir>
+    <SuppressDependenciesWhenPacking>false</SuppressDependenciesWhenPacking>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="build\OpenSerializers.Json.props" Pack="true" PackagePath="buildTransitive/OpenSerializers.Json.props" />
+    <None Include="build\OpenSerializers.Json.targets" Pack="true" PackagePath="buildTransitive/OpenSerializers.Json.targets" />
+    <None Include="build\OpenSerializers.Json.props" Pack="true" PackagePath="build/OpenSerializers.Json.props" />
+    <None Include="build\OpenSerializers.Json.targets" Pack="true" PackagePath="build/OpenSerializers.Json.targets" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="README.md" PackageCopyToOutput="false" />
+    <None Include="..\..\RELEASE_NOTES.md" Pack="true" PackagePath="RELEASE_NOTES.md" />
+  </ItemGroup>
+
+  <Target Name="OpenJson_SetPackageReleaseNotes" BeforeTargets="GenerateNuspec;_GetPackageFiles" Condition="Exists('$(MSBuildThisFileDirectory)..\..\RELEASE_NOTES.md')">
+    <PropertyGroup>
+      <PackageReleaseNotes>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\RELEASE_NOTES.md'))</PackageReleaseNotes>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="OpenJson_IncludeTaskAssets" BeforeTargets="_GetPackageFiles" Condition="'$(IsPackable)' == 'true'">
+    <!-- Build task assets only when missing. Nested Build under pack NoBuild hits NETSDK1085. -->
+    <!-- Always rebuild task assets on pack so targets/task API stay in sync (unless NoBuild). -->
+    <MSBuild Projects="$(BuildTaskProject)" Targets="Restore;Build" Properties="Configuration=$(Configuration);TargetFramework=net10.0;NoBuild=false;BuildProjectReferences=true" Condition="'$(NoBuild)' != 'true'" />
+    <Error Code="OSJ0008" Text="OpenSerializers.Json task assets were not found under '$(BuildTaskOutputDir)'. Build OpenSerializers.Json.Tasks (net10.0) before packing, or pack without NoBuild." Condition="!Exists('$(BuildTaskOutputDir)OpenSerializers.Json.Tasks.dll')" />
+    <ItemGroup>
+      <_PackageFiles Include="$(BuildTaskOutputDir)OpenSerializers.Json.Tasks.dll">
+        <PackagePath>tasks/net10.0/</PackagePath>
+        <BuildAction>None</BuildAction>
+      </_PackageFiles>
+      <_PackageFiles Include="$(BuildTaskOutputDir)OpenSerializers.Json.Discovery.dll">
+        <PackagePath>tasks/net10.0/</PackagePath>
+        <BuildAction>None</BuildAction>
+      </_PackageFiles>
+      <_PackageFiles Include="$(BuildTaskOutputDir)Microsoft.CodeAnalysis.dll" Condition="Exists('$(BuildTaskOutputDir)Microsoft.CodeAnalysis.dll')">
+        <PackagePath>tasks/net10.0/</PackagePath>
+        <BuildAction>None</BuildAction>
+      </_PackageFiles>
+      <_PackageFiles Include="$(BuildTaskOutputDir)Microsoft.CodeAnalysis.CSharp.dll" Condition="Exists('$(BuildTaskOutputDir)Microsoft.CodeAnalysis.CSharp.dll')">
+        <PackagePath>tasks/net10.0/</PackagePath>
+        <BuildAction>None</BuildAction>
+      </_PackageFiles>
+      <_PackageFiles Include="$(BuildTaskOutputDir)System.Collections.Immutable.dll" Condition="Exists('$(BuildTaskOutputDir)System.Collections.Immutable.dll')">
+        <PackagePath>tasks/net10.0/</PackagePath>
+        <BuildAction>None</BuildAction>
+      </_PackageFiles>
+      <_PackageFiles Include="$(BuildTaskOutputDir)System.Reflection.Metadata.dll" Condition="Exists('$(BuildTaskOutputDir)System.Reflection.Metadata.dll')">
+        <PackagePath>tasks/net10.0/</PackagePath>
+        <BuildAction>None</BuildAction>
+      </_PackageFiles>
+    </ItemGroup>
+  </Target>
+</Project>

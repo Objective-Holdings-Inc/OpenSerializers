@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <OpenJsonSerializerEnabled Condition="'$(OpenJsonSerializerEnabled)' == ''">true</OpenJsonSerializerEnabled>
+    <OpenJsonEmitArrays Condition="'$(OpenJsonEmitArrays)' == ''">true</OpenJsonEmitArrays>
+    <OpenJsonEmitList Condition="'$(OpenJsonEmitList)' == ''">true</OpenJsonEmitList>
+    <OpenJsonEmitDeclaredCollections Condition="'$(OpenJsonEmitDeclaredCollections)' == ''">true</OpenJsonEmitDeclaredCollections>
+    <OpenJsonEmitDictionaries Condition="'$(OpenJsonEmitDictionaries)' == ''">true</OpenJsonEmitDictionaries>
+    <OpenJsonWarnOpenGenerics Condition="'$(OpenJsonWarnOpenGenerics)' == ''">summary</OpenJsonWarnOpenGenerics>
+    <OpenJson_EnableDesignTime Condition="'$(OpenJson_EnableDesignTime)' == ''">true</OpenJson_EnableDesignTime>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/openjson/**;**/*.OpenJson.g.cs</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
