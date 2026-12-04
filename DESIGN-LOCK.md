@@ -1,0 +1,107 @@
+---
+lockVersion: 1
+date: 2026-12-04
+owner: James Hancock
+built: false
+---
+
+# OpenSerializers design lock
+
+Decisions here change only with the owner's say-so. A change needs `lockVersion + 1`, a new
+change record with the owner's quoted instruction, and the guard tests kept. `built: false`
+means no guard exists yet; each decision's guard is the test the implementation must create with
+exactly that name.
+
+## Locked decisions
+
+### D1. The library is its own C# library called OpenSerializers
+
+- Decision: the STJ root-emitter lives here as `OpenSerializers`, C# only, `.Json` family kept
+  (package `OpenSerializers.Json`, namespaces and MSBuild properties renamed from the source
+  package in a later slice).
+- Owner words: "converting MinimalSerializers to OpenSerializers in the Objective Holdings
+  company as a repo, cleaning it up and integrating it into OpenTransport and OpenEndpoints"
+  (2026-12-04)
+- Date: 2026-12-04
+- Ports: none
+- Guard: `tests/OpenSerializers.Json.Tests/ArchitectureTests.cs::NoReferenceToAnyProductProject`
+- Status: LOCKED
+
+### D2. MIT, private until the owner says public
+
+- Decision: MIT licence; the repository stays private and nothing is published until the owner
+  says so.
+- Owner words: "licence MIT for all of these repos"; "Your repo stays PRIVATE until James says
+  public" (relayed, 2026-11-30 and 2026-12-01)
+- Date: 2026-11-30
+- Ports: none
+- Guard: `Scripts/BannedTerms.cs::exists`
+- Status: LOCKED
+
+### D3. Roots are written before CoreCompile; STJ emits the serializers
+
+- Decision: an MSBuild task discovers the `[DataContract]` graph and writes
+  `[JsonSerializable]` roots as compile-visible source before `CoreCompile`. The built-in
+  System.Text.Json source generator then emits the serializers in a single build. There is no
+  generator-to-generator injection and no call into STJ generator internals.
+- Owner words: package description of the source: "Auto-generate System.Text.Json
+  JsonSerializable roots from DataContract graphs before CoreCompile so the built-in STJ source
+  generator can emit serializers in a single build" (relayed, 2026-12-04)
+- Date: 2026-12-04
+- Ports: none
+- Guard: `tests/OpenSerializers.Json.Package.Tests/SingleBuildTests.cs::SerializersAreProducedInOneBuild`
+- Status: LOCKED
+
+### D4. JSON AOT for endpoints: the user declares nothing
+
+- Decision: when OpenEndpoints consumes this package (or the OpenTransport serialization core),
+  JSON serializers are discovered from the endpoint graph. The host declares no serializer
+  context and tags nothing beyond the `[DataContract]` / `[DataMember]` its types already
+  carry. No manual `[JsonSerializable]` lists. This repository's current public surface still
+  uses a context attribute because that is the source package; the API that receives an
+  explicit root set from OpenEndpoints is the integration work, recorded in
+  `docs/integration-notes.md`, not a change of this lock.
+- Owner words: "JSON serializers are DISCOVERED AUTOMATICALLY from the endpoint graph, nothing
+  declared by the user, no manual JsonSerializable lists" (ruling of 2026-12-01 for JSON AOT in
+  OpenEndpoints, relayed 2026-12-04)
+- Date: 2026-12-01
+- Ports: none
+- Guard: `tests/OpenSerializers.Json.Tests/RootSetApiTests.cs::CollectAcceptsExplicitRootTypes`
+- Status: LOCKED
+
+### D5. The strict wire codec stays OpenTransport.Serialization
+
+- Decision: OpenTransport.Serialization (runtime) and OpenTransport.Serialization.Generator
+  (Roslyn generator) are the strict JSON and MessagePack codecs. This repository does not
+  replace them. STJ remains for REST/OpenAPI legacy JSON and the catalog reader until those
+  hosts move.
+- Owner words: "the OpenTransport serialization core is the strict wire codec, a different
+  thing" (relayed, 2026-12-04); OpenEndpoints DESIGN-LOCK D10 (2026-12-01)
+- Date: 2026-12-01
+- Ports: none
+- Guard: `tests/OpenSerializers.Json.Tests/ArchitectureTests.cs::JsonPackageDoesNotReferenceOpenTransportSerialization`
+- Status: LOCKED
+
+### D6. Fully Native-AOT compatible produced code; the generator is build-time
+
+- Decision: every runtime surface a consumer runs is Native-AOT and trim compatible, with the
+  trim and AOT analyzers on and warnings as errors. The discovery library, the MSBuild task and
+  the pack host are build-time components and are exempt from `PublishAot`. The serializers STJ
+  emits from the generated roots must be AOT clean; an AOT publish smoke of a consumer that
+  uses those roots is the proof.
+- Owner words: "they must be FULLY NATIVE-AOT compatible (trimming and AOT analyzers on, an AOT
+  publish smoke test in CI, no reflection-only paths: use source generators)" (relayed by the
+  Orchestrator, 2026-12-01)
+- Date: 2026-12-01
+- Ports: none
+- Guard: `tests/OpenSerializers.Json.AotSmoke/AotSmokeTests.cs::PublishedBinaryRoundTripsGeneratedRoots`
+- Status: LOCKED
+
+## Change records
+
+### C1. Initial lock
+
+- Date: 2026-12-04
+- Owner instruction: the instructions quoted in D1 to D6, relayed by the Orchestrator from the
+  owner request of 2026-12-04 and the OpenEndpoints JSON AOT ruling of 2026-12-01.
+- Evidence: none (pre-build)

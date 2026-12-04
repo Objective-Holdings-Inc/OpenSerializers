@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+.idea/
+.worktrees/
+.scratch/
+TestResults/
+*.user
+*.log
+artifacts/
+BenchmarkDotNet.Artifacts/
+.DS_Store
