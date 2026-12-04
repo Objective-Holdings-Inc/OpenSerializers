@@ -1,0 +1,47 @@
+# Provenance
+
+The first sources in this repository were imported once, as a fresh tree, from the public
+MIT package **MinimalSerializers** at source commit
+`b47380afc91f1fc4aba02867910f796c251978e7` (NuGet `MinimalSerializers.Json` 1.0.7). No
+history was carried over. The import is mechanical and byte for byte for every non-project
+source file, apart from the exclusions below. Later slices rename types and MSBuild
+properties; they are not byte-identical.
+
+| Source path | Path here |
+| --- | --- |
+| `src/MinimalSerializers.Json` | `src/MinimalSerializers.Json` |
+| `src/MinimalSerializers.Json.Discovery` | `src/MinimalSerializers.Json.Discovery` |
+| `src/MinimalSerializers.Json.Tasks` | `src/MinimalSerializers.Json.Tasks` |
+| `tests/MinimalSerializers.Json.Tests` | `tests/MinimalSerializers.Json.Tests` |
+| `tests/MinimalSerializers.Json.Package.Tests` | `tests/MinimalSerializers.Json.Package.Tests` |
+| `samples/` | `samples/` |
+| `benchmarks/` | `benchmarks/` |
+| `Directory.Packages.props` | `Directory.Packages.props` |
+| `NuGet.Config` | `NuGet.Config` |
+| `MinimalSerializers.slnx` | `MinimalSerializers.slnx` |
+| `coverage.runsettings` | `coverage.runsettings` |
+| `.csharpierignore` | `.csharpierignore` |
+| `RELEASE_NOTES.md` | `RELEASE_NOTES.md` |
+
+The root `Directory.Build.props` does not set `TargetFramework`: the pack host multi-targets `net10.0;net11.0` (task host stays `net10.0` so a .NET 10 SDK can load it) and both properties together fail the SDK. Each project file keeps the TFM from the source.
+
+Project files are unchanged in this slice except that this repository's `Directory.Build.props`
+(authors Objective Holdings, VERSION lockstep `0.1.0`) applies, and
+`src/`, `tests/`, `samples/` and `benchmarks/` each import a local `Directory.Build.props` so
+the tree builds on its own: implicit usings (as in the source root props), documentation
+generation off (CS1591 would fail every imported type; XML docs land in S3), analyzer level
+`none` and code-style-in-build off (tightened in S3). The package-acceptance fixture reads the
+`VERSION` file instead of a `VersionPrefix` property that this repository does not use.
+
+Excluded from the import:
+
+- the source `AGENTS.md`, `.agents/` skills and `.github/workflows` (this repository has its
+  own contract, review skills and paused workflows);
+- the source `LICENSE` (copyright named a person; `LICENSE` here is Objective Holdings Inc);
+- the source `Directory.Build.props` (authors, company, product and 1.0.7 version prefix; this
+  repository's root props replace it);
+- the source `README.md` (describes the published package; this repository's README replaces
+  it);
+- `PUBLISHING.md` and `scripts/publish-nuget.sh` (this repository does not publish);
+- `.env.example`, source `.editorconfig`, `.gitignore`, `global.json` and `.config/` (this
+  repository already has those).
