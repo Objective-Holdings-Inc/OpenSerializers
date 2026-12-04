@@ -1,0 +1,65 @@
+#nullable enable
+OpenSerializers.Json.Discovery.DiscoveredContext
+OpenSerializers.Json.Discovery.DiscoveredContext.Accessibility.get -> string!
+OpenSerializers.Json.Discovery.DiscoveredContext.DerivesFromJsonSerializerContext.get -> bool
+OpenSerializers.Json.Discovery.DiscoveredContext.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!>
+OpenSerializers.Json.Discovery.DiscoveredContext.DiscoveredContext(string! namespaceName, string! typeName, string! accessibility, bool isPartial, bool derivesFromJsonSerializerContext, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveredRoot!> roots, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!> diagnostics, bool emitMetadataGenerationMode = false) -> void
+OpenSerializers.Json.Discovery.DiscoveredContext.EmitMetadataGenerationMode.get -> bool
+OpenSerializers.Json.Discovery.DiscoveredContext.FullyQualifiedMetadataName.get -> string!
+OpenSerializers.Json.Discovery.DiscoveredContext.IsPartial.get -> bool
+OpenSerializers.Json.Discovery.DiscoveredContext.NamespaceName.get -> string!
+OpenSerializers.Json.Discovery.DiscoveredContext.RootTypeDisplayNames.get -> System.Collections.Immutable.ImmutableArray<string!>
+OpenSerializers.Json.Discovery.DiscoveredContext.Roots.get -> System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveredRoot!>
+OpenSerializers.Json.Discovery.DiscoveredContext.TypeName.get -> string!
+OpenSerializers.Json.Discovery.DiscoveredRoot
+OpenSerializers.Json.Discovery.DiscoveredRoot.CompareTo(OpenSerializers.Json.Discovery.DiscoveredRoot? other) -> int
+OpenSerializers.Json.Discovery.DiscoveredRoot.DiscoveredRoot(string! typeDisplayName, string? typeInfoPropertyName = null) -> void
+OpenSerializers.Json.Discovery.DiscoveredRoot.Equals(OpenSerializers.Json.Discovery.DiscoveredRoot? other) -> bool
+OpenSerializers.Json.Discovery.DiscoveredRoot.TypeDisplayName.get -> string!
+OpenSerializers.Json.Discovery.DiscoveredRoot.TypeInfoPropertyName.get -> string?
+OpenSerializers.Json.Discovery.DiscoveryDiagnostic
+OpenSerializers.Json.Discovery.DiscoveryDiagnostic.DiscoveryDiagnostic(string! id, OpenSerializers.Json.Discovery.DiscoveryDiagnosticSeverity severity, string! message, string? path = null, int? line = null) -> void
+OpenSerializers.Json.Discovery.DiscoveryDiagnostic.Id.get -> string!
+OpenSerializers.Json.Discovery.DiscoveryDiagnostic.Line.get -> int?
+OpenSerializers.Json.Discovery.DiscoveryDiagnostic.Message.get -> string!
+OpenSerializers.Json.Discovery.DiscoveryDiagnostic.Path.get -> string?
+OpenSerializers.Json.Discovery.DiscoveryDiagnostic.Severity.get -> OpenSerializers.Json.Discovery.DiscoveryDiagnosticSeverity
+OpenSerializers.Json.Discovery.DiscoveryDiagnosticSeverity
+OpenSerializers.Json.Discovery.DiscoveryDiagnosticSeverity.Error = 2 -> OpenSerializers.Json.Discovery.DiscoveryDiagnosticSeverity
+OpenSerializers.Json.Discovery.DiscoveryDiagnosticSeverity.Info = 0 -> OpenSerializers.Json.Discovery.DiscoveryDiagnosticSeverity
+OpenSerializers.Json.Discovery.DiscoveryDiagnosticSeverity.Warning = 1 -> OpenSerializers.Json.Discovery.DiscoveryDiagnosticSeverity
+OpenSerializers.Json.Discovery.DiscoveryOptions
+OpenSerializers.Json.Discovery.DiscoveryOptions.DiscoveryOptions() -> void
+OpenSerializers.Json.Discovery.DiscoveryOptions.IncludeArrays.get -> bool
+OpenSerializers.Json.Discovery.DiscoveryOptions.IncludeArrays.init -> void
+OpenSerializers.Json.Discovery.DiscoveryOptions.IncludeDeclaredCollectionInterfaces.get -> bool
+OpenSerializers.Json.Discovery.DiscoveryOptions.IncludeDeclaredCollectionInterfaces.init -> void
+OpenSerializers.Json.Discovery.DiscoveryOptions.IncludeDictionaries.get -> bool
+OpenSerializers.Json.Discovery.DiscoveryOptions.IncludeDictionaries.init -> void
+OpenSerializers.Json.Discovery.DiscoveryOptions.IncludeList.get -> bool
+OpenSerializers.Json.Discovery.DiscoveryOptions.IncludeList.init -> void
+OpenSerializers.Json.Discovery.DiscoveryOptions.OpenGenericWarningMode.get -> OpenSerializers.Json.Discovery.OpenGenericWarningMode
+OpenSerializers.Json.Discovery.DiscoveryOptions.OpenGenericWarningMode.init -> void
+OpenSerializers.Json.Discovery.DiscoveryResult
+OpenSerializers.Json.Discovery.DiscoveryResult.Contexts.get -> System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveredContext!>
+OpenSerializers.Json.Discovery.DiscoveryResult.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!>
+OpenSerializers.Json.Discovery.DiscoveryResult.DiscoveryResult(System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveredContext!> contexts, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!> diagnostics) -> void
+OpenSerializers.Json.Discovery.JsonSerializableRootCollector
+OpenSerializers.Json.Discovery.OpenGenericWarningMode
+OpenSerializers.Json.Discovery.OpenGenericWarningMode.All = 1 -> OpenSerializers.Json.Discovery.OpenGenericWarningMode
+OpenSerializers.Json.Discovery.OpenGenericWarningMode.None = 2 -> OpenSerializers.Json.Discovery.OpenGenericWarningMode
+OpenSerializers.Json.Discovery.OpenGenericWarningMode.Summary = 0 -> OpenSerializers.Json.Discovery.OpenGenericWarningMode
+OpenSerializers.Json.Discovery.OpenJsonContextSourceEmitter
+override OpenSerializers.Json.Discovery.DiscoveredRoot.Equals(object? obj) -> bool
+override OpenSerializers.Json.Discovery.DiscoveredRoot.GetHashCode() -> int
+override OpenSerializers.Json.Discovery.DiscoveredRoot.ToString() -> string!
+override OpenSerializers.Json.Discovery.DiscoveryDiagnostic.ToString() -> string!
+static OpenSerializers.Json.Discovery.DiscoveredRoot.operator !=(OpenSerializers.Json.Discovery.DiscoveredRoot? left, OpenSerializers.Json.Discovery.DiscoveredRoot? right) -> bool
+static OpenSerializers.Json.Discovery.DiscoveredRoot.operator <(OpenSerializers.Json.Discovery.DiscoveredRoot? left, OpenSerializers.Json.Discovery.DiscoveredRoot? right) -> bool
+static OpenSerializers.Json.Discovery.DiscoveredRoot.operator <=(OpenSerializers.Json.Discovery.DiscoveredRoot? left, OpenSerializers.Json.Discovery.DiscoveredRoot? right) -> bool
+static OpenSerializers.Json.Discovery.DiscoveredRoot.operator ==(OpenSerializers.Json.Discovery.DiscoveredRoot? left, OpenSerializers.Json.Discovery.DiscoveredRoot? right) -> bool
+static OpenSerializers.Json.Discovery.DiscoveredRoot.operator >(OpenSerializers.Json.Discovery.DiscoveredRoot? left, OpenSerializers.Json.Discovery.DiscoveredRoot? right) -> bool
+static OpenSerializers.Json.Discovery.DiscoveredRoot.operator >=(OpenSerializers.Json.Discovery.DiscoveredRoot? left, OpenSerializers.Json.Discovery.DiscoveredRoot? right) -> bool
+static OpenSerializers.Json.Discovery.JsonSerializableRootCollector.Collect(Microsoft.CodeAnalysis.Compilation! compilation, OpenSerializers.Json.Discovery.DiscoveryOptions? options = null) -> OpenSerializers.Json.Discovery.DiscoveryResult!
+static OpenSerializers.Json.Discovery.OpenJsonContextSourceEmitter.Emit(OpenSerializers.Json.Discovery.DiscoveredContext! context) -> string!
+static OpenSerializers.Json.Discovery.OpenJsonContextSourceEmitter.GetGeneratedFileName(OpenSerializers.Json.Discovery.DiscoveredContext! context) -> string!

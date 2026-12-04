@@ -301,14 +301,14 @@ public sealed class RootCollectorTests
             namespace Tests;
 
             [DataContract]
-            public abstract record QueryRequestDto<TFields>
+            public abstract record AbstractOpenGenericDto<TFields>
                 where TFields : Enum
             {
                 [DataMember] public int? Skip { get; init; }
             }
 
             [DataContract]
-            public sealed record ClosedRequest : QueryRequestDto<DayOfWeek>;
+            public sealed record ClosedRequest : AbstractOpenGenericDto<DayOfWeek>;
 
             [OpenJsonSerializerContext]
             public partial class Ctx : JsonSerializerContext;

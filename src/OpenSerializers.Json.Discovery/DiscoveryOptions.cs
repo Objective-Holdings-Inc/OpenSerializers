@@ -20,9 +20,16 @@ public enum OpenGenericWarningMode
 /// </summary>
 public sealed class DiscoveryOptions
 {
+    /// <summary>When true, emits T[] roots for array members. Default true.</summary>
     public bool IncludeArrays { get; init; } = true;
+
+    /// <summary>When true, emits List&lt;T&gt; roots for List members. Default true.</summary>
     public bool IncludeList { get; init; } = true;
+
+    /// <summary>When true, also registers closed collection interface types found on members. Default true.</summary>
     public bool IncludeDeclaredCollectionInterfaces { get; init; } = true;
+
+    /// <summary>When true, registers dictionary types found on members. Default true.</summary>
     public bool IncludeDictionaries { get; init; } = true;
 
     /// <summary>

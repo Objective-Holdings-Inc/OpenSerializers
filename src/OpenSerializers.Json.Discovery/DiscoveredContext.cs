@@ -2,8 +2,22 @@ using System.Collections.Immutable;
 
 namespace OpenSerializers.Json.Discovery;
 
+/// <summary>
+/// A partial <c>JsonSerializerContext</c> discovered in the compilation, with the roots to emit.
+/// </summary>
 public sealed class DiscoveredContext
 {
+    /// <summary>
+    /// Creates a discovered context record.
+    /// </summary>
+    /// <param name="namespaceName">Containing namespace, or empty for the global namespace.</param>
+    /// <param name="typeName">Simple type name of the context.</param>
+    /// <param name="accessibility">C# accessibility keyword to emit (<c>public</c>, <c>internal</c>, …).</param>
+    /// <param name="isPartial">True when the type is declared partial (required to emit).</param>
+    /// <param name="derivesFromJsonSerializerContext">True when the type derives from JsonSerializerContext.</param>
+    /// <param name="roots">Roots to emit as <c>[JsonSerializable]</c> attributes.</param>
+    /// <param name="diagnostics">Per-context diagnostics (OSJ0003 when the type cannot be emitted).</param>
+    /// <param name="emitMetadataGenerationMode">When true, emit Metadata-only STJ source-gen on the generated partial.</param>
     public DiscoveredContext(
         string namespaceName,
         string typeName,
@@ -25,10 +39,19 @@ public sealed class DiscoveredContext
         EmitMetadataGenerationMode = emitMetadataGenerationMode;
     }
 
+    /// <summary>Containing namespace, or empty for the global namespace.</summary>
     public string NamespaceName { get; }
+
+    /// <summary>Simple type name of the context.</summary>
     public string TypeName { get; }
+
+    /// <summary>C# accessibility keyword to emit (<c>public</c>, <c>internal</c>, …).</summary>
     public string Accessibility { get; }
+
+    /// <summary>True when the type is declared partial (required to emit).</summary>
     public bool IsPartial { get; }
+
+    /// <summary>True when the type derives from JsonSerializerContext.</summary>
     public bool DerivesFromJsonSerializerContext { get; }
 
     /// <summary>Roots to emit as [JsonSerializable] attributes.</summary>
@@ -41,6 +64,7 @@ public sealed class DiscoveredContext
     public ImmutableArray<string> RootTypeDisplayNames =>
         Roots.Select(static r => r.TypeDisplayName).ToImmutableArray();
 
+    /// <summary>Per-context diagnostics (OSJ0003 when the type cannot be emitted).</summary>
     public ImmutableArray<DiscoveryDiagnostic> Diagnostics { get; }
 
     /// <summary>
@@ -49,6 +73,7 @@ public sealed class DiscoveredContext
     /// </summary>
     public bool EmitMetadataGenerationMode { get; }
 
+    /// <summary>Namespace-qualified metadata name, or the simple name in the global namespace.</summary>
     public string FullyQualifiedMetadataName =>
         string.IsNullOrEmpty(NamespaceName) ? TypeName : NamespaceName + "." + TypeName;
 }

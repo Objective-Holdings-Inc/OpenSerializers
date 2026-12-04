@@ -13,7 +13,9 @@ internal static class CompilationHelper
     public static CSharpCompilation Create(params string[] sources)
     {
         var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
-        var trees = sources.Select((s, i) => CSharpSyntaxTree.ParseText(s, parseOptions, path: $"Source{i}.cs")).ToList();
+        var trees = sources
+            .Select((s, i) => CSharpSyntaxTree.ParseText(s, parseOptions, path: $"Source{i}.cs"))
+            .ToList();
 
         var refs = new List<MetadataReference>
         {
@@ -21,7 +23,9 @@ internal static class CompilationHelper
             MetadataReference.CreateFromFile(typeof(Enumerable).Assembly.Location),
             MetadataReference.CreateFromFile(typeof(DataContractAttribute).Assembly.Location),
             MetadataReference.CreateFromFile(typeof(JsonSerializerContext).Assembly.Location),
-            MetadataReference.CreateFromFile(typeof(OpenJsonSerializerContextAttribute).Assembly.Location),
+            MetadataReference.CreateFromFile(
+                typeof(OpenJsonSerializerContextAttribute).Assembly.Location
+            ),
             MetadataReference.CreateFromFile(typeof(Attribute).Assembly.Location),
         };
 
@@ -33,7 +37,8 @@ internal static class CompilationHelper
             {
                 var name = Path.GetFileName(path);
                 if (
-                    name is "System.Runtime.dll"
+                    name
+                    is "System.Runtime.dll"
                         or "netstandard.dll"
                         or "System.Collections.dll"
                         or "System.Private.CoreLib.dll"

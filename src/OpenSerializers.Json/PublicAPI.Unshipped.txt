@@ -1,0 +1,13 @@
+#nullable enable
+OpenSerializers.Json.JsonSerializerOptionsExtensions
+OpenSerializers.Json.OpenJsonSerializerContextAttribute
+OpenSerializers.Json.OpenJsonSerializerContextAttribute.IncludeArrays.get -> bool
+OpenSerializers.Json.OpenJsonSerializerContextAttribute.IncludeArrays.set -> void
+OpenSerializers.Json.OpenJsonSerializerContextAttribute.IncludeDeclaredCollectionInterfaces.get -> bool
+OpenSerializers.Json.OpenJsonSerializerContextAttribute.IncludeDeclaredCollectionInterfaces.set -> void
+OpenSerializers.Json.OpenJsonSerializerContextAttribute.IncludeDictionaries.get -> bool
+OpenSerializers.Json.OpenJsonSerializerContextAttribute.IncludeDictionaries.set -> void
+OpenSerializers.Json.OpenJsonSerializerContextAttribute.IncludeList.get -> bool
+OpenSerializers.Json.OpenJsonSerializerContextAttribute.IncludeList.set -> void
+OpenSerializers.Json.OpenJsonSerializerContextAttribute.OpenJsonSerializerContextAttribute() -> void
+static OpenSerializers.Json.JsonSerializerOptionsExtensions.AddOpenJsonContext<TContext>(this System.Text.Json.JsonSerializerOptions! options, bool insertAtFront = true) -> System.Text.Json.JsonSerializerOptions!

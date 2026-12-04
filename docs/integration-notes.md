@@ -1,0 +1,131 @@
+# Integration notes
+
+This repository's job in the conversion is the STJ root emitter: discover
+`[DataContract]` graphs, write `[JsonSerializable]` roots before `CoreCompile`,
+let the built-in System.Text.Json source generator emit serializers. It does
+**not** replace OpenTransport.Serialization. Nothing here is wired into
+OpenEndpoints or OpenTransport yet.
+
+## What this package is today
+
+A consuming project:
+
+1. References `OpenSerializers.Json`.
+2. Declares one partial `JsonSerializerContext` tagged
+   `[OpenJsonSerializerContext]`.
+3. The MSBuild task walks **every** `[DataContract]` in that compilation,
+   writes `*.OpenJson.g.cs`, and STJ source-gen runs in the same build.
+
+Limits carried from the source package: open generics are skipped as roots
+(abstract ones without OSJ0004; concrete ones warn), no polymorphism, one
+context per project, `DataMember.Name` is not mapped onto `[JsonPropertyName]`.
+
+## OpenEndpoints
+
+OpenEndpoints DESIGN-LOCK D10 and plan section 2.8: JSON serializers are
+discovered from the **endpoint graph**. The host declares no serializer
+context and tags nothing beyond `[DataContract]` / `[DataMember]`. No manual
+`[JsonSerializable]` lists.
+
+The **strict** path for endpoint request and response bytes is
+OpenTransport.Serialization (runtime) plus
+OpenTransport.Serialization.Generator.Core (`Emit(IEnumerable<ITypeSymbol> roots, …)`).
+OpenEndpoints.Generator finds every request and response type, plus the
+library's problem types, and hands that set to the OpenTransport core. That
+path does not use this package.
+
+This package is the STJ path, for hosts that still need a
+`JsonSerializerContext` (REST/OpenAPI JSON until that host moves, and any
+other STJ consumer). For OpenEndpoints to drive STJ the same way D10 drives
+the strict codec, the OpenEndpoints generator must be able to **hand this
+package an explicit root set**. Today `JsonSerializableRootCollector.Collect`
+only accepts a `Compilation` and `DiscoveryOptions`; it finds contexts by
+`[OpenJsonSerializerContext]` and walks every DataContract in the assembly.
+That is the opposite of D10.
+
+### What the OpenEndpoints generator needs from this package
+
+An API that receives root types instead of attributes, for example:
+
+```csharp
+DiscoveryResult Collect(
+    Compilation compilation,
+    IReadOnlyList<ITypeSymbol> roots,
+    DiscoveryOptions? options = null);
+```
+
+Requirements:
+
+- No `[OpenJsonSerializerContext]` on user types. The OpenEndpoints generator
+  already knows the roots.
+- Walk **from those roots only** (nested DataContracts, collections, dictionaries
+  as today), not from every DataContract in the compilation.
+- Return `DiscoveredRoot` values (display name + optional
+  `TypeInfoPropertyName`). The OpenEndpoints generator can emit the partial
+  context itself, or call `OpenJsonContextSourceEmitter.Emit` with a
+  `DiscoveredContext` it constructs (namespace, type name, accessibility chosen
+  by OpenEndpoints).
+- Fail the build with an `OSJ` diagnostic for a root that cannot be a JSON
+  type; do not skip silently. Abstract open generics remain skipped as roots
+  (see the tracking issue); that interaction with endpoint generic DTOs is an
+  open question below.
+- One generated context per compilation is enough until OpenEndpoints says
+  otherwise. The context type name is OpenEndpoints' choice (DESIGN-LOCK D4
+  guard `CollectAcceptsExplicitRootTypes` is the test this API must satisfy).
+
+Do **not** implement that API in this conversion. The current public surface
+stays the renamed source package.
+
+## OpenTransport
+
+OpenTransport.Serialization is the strict JSON and MessagePack wire codec
+(Roslyn generator, no STJ context). This repository does not reference it
+(DESIGN-LOCK D5).
+
+STJ is still needed on the OpenTransport side for:
+
+- **REST / OpenAPI legacy JSON** until those hosts move onto the strict codec.
+- **The catalog reader** (JSON catalog documents are not the wire codec).
+
+Those hosts can keep referencing `OpenSerializers.Json` as a normal STJ
+consumer (`[OpenJsonSerializerContext]` + DataContract graphs) until they
+either move to the strict codec or, if a generator already has the root set,
+call the explicit-root API above.
+
+## Concrete next steps
+
+1. Owner: confirm whether OpenEndpoints REST handlers will ever use STJ, or
+   only OpenTransport.Serialization. If only the strict codec, this package
+   is not an OpenEndpoints dependency and the explicit-root API waits for a
+   different STJ host.
+2. If STJ remains for REST/OpenAPI or the catalog: add
+   `Collect(Compilation, IReadOnlyList<ITypeSymbol> roots, …)` and the
+   `CollectAcceptsExplicitRootTypes` test. Keep the attribute path for
+   existing consumers.
+3. OpenTransport catalog reader: list the catalog DTO types and decide
+   whether they are a DataContract graph this package can discover, or a
+   hand-written STJ context.
+4. AOT smoke (`PublishedBinaryRoundTripsGeneratedRoots`): a consumer that
+   uses the generated context **without** `AddOpenJsonContext` (see
+   `docs/aot-baseline.md` A1).
+5. Product repos still on `MinimalSerializers.Json` 1.0.7 switch the
+   PackageReference to `OpenSerializers.Json` after the first private pack,
+   and rename `[MinimalJsonSerializerContext]` /
+   `AddMinimalJsonContext` to the S2 names.
+
+## Open questions for the owner
+
+1. Does OpenEndpoints REST still need STJ at all, given D10's accepted
+   OpenTransport.Serialization path?
+2. Who emits the STJ `JsonSerializerContext` partial when roots come from
+   OpenEndpoints: this emitter, or the OpenEndpoints generator calling
+   `Emit`?
+3. Catalog reader: is the catalog JSON a DataContract graph, and should it
+   live on this STJ path indefinitely?
+4. Abstract open generic DataContracts stay silent skips (source 1.0.4
+   behaviour, test `Abstract_open_generic_datacontract_does_not_warn`).
+   Should a later explicit-root API warn when an endpoint root is that
+   shape, since D10 forbids silent skips of types the graph actually uses?
+5. `AddOpenJsonContext` stays reflection-based (AOT A1). Keep it as a
+   convenience for non-AOT hosts, or remove it once every consumer inserts
+   the context instance?

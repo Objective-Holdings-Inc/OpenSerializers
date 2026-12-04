@@ -1,6 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 
 namespace OpenSerializers.Json;
 
@@ -12,10 +12,20 @@ public static class JsonSerializerOptionsExtensions
     /// <summary>
     /// Inserts <typeparamref name="TContext"/>.Default into the TypeInfoResolverChain.
     /// </summary>
-    public static JsonSerializerOptions AddOpenJsonContext<TContext>(
-        this JsonSerializerOptions options,
-        bool insertAtFront = true
-    )
+    /// <remarks>
+    /// Reads the STJ-generated <c>Default</c> property by reflection. That is AOT-unfriendly.
+    /// A Native AOT consumer that already holds a context instance should insert it on
+    /// <see cref="JsonSerializerOptions.TypeInfoResolverChain"/> directly.
+    /// </remarks>
+    [RequiresUnreferencedCode(
+        "Reads TContext.Default via reflection. Insert a JsonSerializerContext instance you already hold when publishing Native AOT."
+    )]
+    [RequiresDynamicCode(
+        "Reads TContext.Default via reflection. Insert a JsonSerializerContext instance you already hold when publishing Native AOT."
+    )]
+    public static JsonSerializerOptions AddOpenJsonContext<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TContext
+    >(this JsonSerializerOptions options, bool insertAtFront = true)
         where TContext : JsonSerializerContext
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -33,7 +43,11 @@ public static class JsonSerializerOptionsExtensions
         return options;
     }
 
-    private static TContext GetDefaultContext<TContext>()
+    [RequiresUnreferencedCode("Reads TContext.Default via reflection.")]
+    [RequiresDynamicCode("Reads TContext.Default via reflection.")]
+    private static TContext GetDefaultContext<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TContext
+    >()
         where TContext : JsonSerializerContext
     {
         var property = typeof(TContext).GetProperty(

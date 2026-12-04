@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
@@ -14,19 +15,40 @@ namespace OpenSerializers.Json.Tasks;
 /// </summary>
 public sealed class GenerateOpenJsonSerializerContexts : Task
 {
+    /// <summary>Compile items from the consuming project (sources the task parses).</summary>
     [Required]
+    [SuppressMessage(
+        "Performance",
+        "CA1819:Properties should not return arrays",
+        Justification = "MSBuild task items are ITaskItem[]."
+    )]
     public ITaskItem[] CompileFiles { get; set; } = [];
 
+    /// <summary>Reference paths from the consuming project (metadata the task loads).</summary>
+    [SuppressMessage(
+        "Performance",
+        "CA1819:Properties should not return arrays",
+        Justification = "MSBuild task items are ITaskItem[]."
+    )]
     public ITaskItem[] ReferencePaths { get; set; } = [];
 
+    /// <summary>Directory under obj/ that receives <c>*.OpenJson.g.cs</c> and the stamp file.</summary>
     [Required]
     public string OutputDirectory { get; set; } = "";
 
+    /// <summary>C# language version forwarded to the discovery parse. Default latest.</summary>
     public string LangVersion { get; set; } = "latest";
 
+    /// <summary>When true, emits T[] roots for array members. Default true.</summary>
     public bool IncludeArrays { get; set; } = true;
+
+    /// <summary>When true, emits List&lt;T&gt; roots for List members. Default true.</summary>
     public bool IncludeList { get; set; } = true;
+
+    /// <summary>When true, also registers closed collection interface types found on members. Default true.</summary>
     public bool IncludeDeclaredCollectionInterfaces { get; set; } = true;
+
+    /// <summary>When true, registers dictionary types found on members. Default true.</summary>
     public bool IncludeDictionaries { get; set; } = true;
 
     /// <summary>
@@ -34,9 +56,16 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
     /// </summary>
     public string WarnOpenGenerics { get; set; } = "summary";
 
+    /// <summary>Generated <c>*.OpenJson.g.cs</c> files written this run.</summary>
     [Output]
+    [SuppressMessage(
+        "Performance",
+        "CA1819:Properties should not return arrays",
+        Justification = "MSBuild task items are ITaskItem[]."
+    )]
     public ITaskItem[] GeneratedFiles { get; set; } = [];
 
+    /// <inheritdoc />
     public override bool Execute()
     {
         try
@@ -196,6 +225,9 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
             WriteStamp(OutputDirectory, generated);
             return true;
         }
+        // MSBuild tasks convert unexpected exceptions to LogError so the build
+        // reports OSJ0006 instead of an unhandled task crash.
+#pragma warning disable CA1031
         catch (Exception ex)
         {
             Log.LogError(
@@ -204,6 +236,7 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
             );
             return false;
         }
+#pragma warning restore CA1031
     }
 
     private void LogDiagnostic(DiscoveryDiagnostic d)
@@ -243,11 +276,11 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
             return OpenGenericWarningMode.Summary;
         }
 
-        return value.Trim().ToLowerInvariant() switch
+        return value.Trim().ToUpperInvariant() switch
         {
-            "all" or "verbose" or "each" => OpenGenericWarningMode.All,
-            "none" or "off" or "false" or "0" => OpenGenericWarningMode.None,
-            "summary" or "one" or "default" or "true" or "1" => OpenGenericWarningMode.Summary,
+            "ALL" or "VERBOSE" or "EACH" => OpenGenericWarningMode.All,
+            "NONE" or "OFF" or "FALSE" or "0" => OpenGenericWarningMode.None,
+            "SUMMARY" or "ONE" or "DEFAULT" or "TRUE" or "1" => OpenGenericWarningMode.Summary,
             _ => OpenGenericWarningMode.Summary,
         };
     }

@@ -74,3 +74,16 @@ Behaviour is unchanged. Public surface is the same types and properties with new
 | `*.MinimalJson.g.cs` | `*.OpenJson.g.cs` |
 | `minimaljson/` intermediates, `stamp.minimaljson` | `openjson/`, `stamp.openjson` |
 | Diagnostic prefix `MSJ` (`MSJ0001`–`MSJ0009`) | `OSJ` (`OSJ0001`–`OSJ0009`) |
+
+## S3 cleanup
+
+Behaviour is unchanged except documentation and analyzer tightness. Public surface is
+the S2 names plus XML docs, null guards, comparison operators on `DiscoveredRoot`
+(CA1036), and AOT annotations on `AddOpenJsonContext` (no new overload).
+
+`OSJ0001`–`OSJ0009` are MSBuild/task diagnostics, not Roslyn analyzer diagnostics, so
+this repository has no `AnalyzerReleases.*.md`.
+
+Abstract open generic `[DataContract]` types stay skipped as roots without OSJ0004
+(source 1.0.4, test `Abstract_open_generic_datacontract_does_not_warn`). That is
+recorded, not changed.

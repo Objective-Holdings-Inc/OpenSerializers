@@ -3,8 +3,8 @@
 1. Read `AGENTS.md` (the binding contract), `CONTEXT.md` (vocabulary) and `DESIGN-LOCK.md`
    (decisions that change only with the owner's say-so).
 2. Build and test: `dotnet tool restore`, `dotnet csharpier check .`, `dotnet build`, `dotnet test`.
-3. Public API changes update `PublicAPI.Unshipped.txt` in the same change; a new diagnostic
-   updates `AnalyzerReleases.Unshipped.md`.
+3. Public API changes update `PublicAPI.Unshipped.txt` in the same change. `OSJ` ids are
+   MSBuild/task diagnostics, not Roslyn analyzer releases.
 4. Set `git config user.email noreply@objective.holdings` in your clone before the first commit;
    no personal address appears in a commit or a file.
 5. Product, tenant and personal names never appear in files or commit messages: set

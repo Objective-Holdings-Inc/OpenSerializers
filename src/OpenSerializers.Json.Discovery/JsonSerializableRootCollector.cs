@@ -10,8 +10,15 @@ namespace OpenSerializers.Json.Discovery;
 /// </summary>
 public static class JsonSerializableRootCollector
 {
+    /// <summary>
+    /// Walks <paramref name="compilation"/> for <c>[OpenJsonSerializerContext]</c> partials and
+    /// <c>[DataContract]</c> graphs, and returns the roots each context should emit.
+    /// </summary>
+    /// <param name="compilation">Compilation to walk. Must not be null.</param>
+    /// <param name="options">Collection-root and OSJ0004 options. Null uses defaults.</param>
     public static DiscoveryResult Collect(Compilation compilation, DiscoveryOptions? options = null)
     {
+        ArgumentNullException.ThrowIfNull(compilation);
         options ??= new DiscoveryOptions();
         var diagnostics = ImmutableArray.CreateBuilder<DiscoveryDiagnostic>();
         var contexts = ImmutableArray.CreateBuilder<DiscoveredContext>();
@@ -22,14 +29,14 @@ public static class JsonSerializableRootCollector
             WellKnownTypeNames.IgnoreDataMember
         );
         var jsonIgnoreAttr = compilation.GetTypeByMetadataName(WellKnownTypeNames.JsonIgnore);
-        var minimalAttr = compilation.GetTypeByMetadataName(
+        var openJsonAttr = compilation.GetTypeByMetadataName(
             WellKnownTypeNames.OpenJsonSerializerContext
         );
         var jsonContextBase = compilation.GetTypeByMetadataName(
             WellKnownTypeNames.JsonSerializerContext
         );
 
-        if (minimalAttr is null)
+        if (openJsonAttr is null)
         {
             diagnostics.Add(
                 new DiscoveryDiagnostic(
@@ -40,14 +47,14 @@ public static class JsonSerializableRootCollector
             );
         }
 
-        var contextSymbols = FindContextTypes(compilation, minimalAttr).ToList();
+        var contextSymbols = FindContextTypes(compilation, openJsonAttr).ToList();
         if (contextSymbols.Count == 0)
         {
             diagnostics.Add(
                 new DiscoveryDiagnostic(
                     "OSJ0001",
                     DiscoveryDiagnosticSeverity.Info,
-                    minimalAttr is null
+                    openJsonAttr is null
                         ? "No [OpenJsonSerializerContext] types were found (attribute type was not resolvable from references)."
                         : "No [OpenJsonSerializerContext] types were found."
                 )
@@ -138,7 +145,7 @@ public static class JsonSerializableRootCollector
 
     private static IEnumerable<INamedTypeSymbol> FindContextTypes(
         Compilation compilation,
-        INamedTypeSymbol? minimalAttr
+        INamedTypeSymbol? openJsonAttr
     )
     {
         foreach (var tree in compilation.SyntaxTrees)
@@ -152,7 +159,7 @@ public static class JsonSerializableRootCollector
                     continue;
                 }
 
-                if (HasOpenJsonContextAttribute(symbol, minimalAttr))
+                if (HasOpenJsonContextAttribute(symbol, openJsonAttr))
                 {
                     yield return symbol;
                 }
@@ -162,10 +169,10 @@ public static class JsonSerializableRootCollector
 
     private static bool HasOpenJsonContextAttribute(
         INamedTypeSymbol symbol,
-        INamedTypeSymbol? minimalAttr
+        INamedTypeSymbol? openJsonAttr
     )
     {
-        if (minimalAttr is not null && HasAttribute(symbol, minimalAttr))
+        if (openJsonAttr is not null && HasAttribute(symbol, openJsonAttr))
         {
             return true;
         }
@@ -182,10 +189,7 @@ public static class JsonSerializableRootCollector
             var display = attribute.AttributeClass?.ToDisplayString();
             if (
                 display is not null
-                && display.EndsWith(
-                    "OpenJsonSerializerContextAttribute",
-                    StringComparison.Ordinal
-                )
+                && display.EndsWith("OpenJsonSerializerContextAttribute", StringComparison.Ordinal)
             )
             {
                 return true;
@@ -411,8 +415,8 @@ public static class JsonSerializableRootCollector
 
             if (IsOpenGeneric(type))
             {
-                // Abstract open generics are intentional bases (QueryRequestDto<T>, etc.).
-                // Still skip them as roots; do not warn. Concrete open generics still warn.
+                // Abstract open generics are intentional bases. Still skip them as roots;
+                // do not warn. Concrete open generics still warn.
                 if (!type.IsAbstract)
                 {
                     openGenericSkips.Add(type.ToDisplayString());
@@ -706,8 +710,8 @@ public static class JsonSerializableRootCollector
             genericInheritanceWarned
         );
 
-        // Abstract DataContracts are bases (QueryRequestDto<T>, chart DTOs). Rooting
-        // the closed generic base alongside a concrete derived type hangs STJ.
+        // Abstract DataContracts are bases. Rooting the closed generic base alongside
+        // a concrete derived type hangs STJ.
         if (type.IsAbstract)
         {
             return;
@@ -1013,7 +1017,7 @@ public static class JsonSerializableRootCollector
         }
 
         // Generic: Namespace.List<Foo.Bar> → take type name before '<'
-        var generic = trimmed.IndexOf('<');
+        var generic = trimmed.AsSpan().IndexOf('<');
         if (generic >= 0)
         {
             var head = trimmed[..generic];

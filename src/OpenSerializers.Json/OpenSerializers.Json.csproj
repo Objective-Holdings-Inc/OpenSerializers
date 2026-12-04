@@ -5,9 +5,12 @@
     <PackageId>OpenSerializers.Json</PackageId>
     <Description>Auto-generate System.Text.Json JsonSerializable roots from DataContract graphs before CoreCompile so the built-in STJ source generator can emit serializers in a single build.</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591;NU5100</NoWarn>
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
     <RootNamespace>OpenSerializers.Json</RootNamespace>
+    <AssemblyName>OpenSerializers.Json</AssemblyName>
+    <IsAotCompatible>true</IsAotCompatible>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>json;system.text.json;source-generator;datacontract;aot;serialization</PackageTags>
     <!-- CRITICAL: keep path values on one line (no leading whitespace). -->
     <BuildTaskProject>$(MSBuildThisFileDirectory)..\OpenSerializers.Json.Tasks\OpenSerializers.Json.Tasks.csproj</BuildTaskProject>
     <BuildTaskOutputDir>$(MSBuildThisFileDirectory)..\OpenSerializers.Json.Tasks\bin\$(Configuration)\net10.0\</BuildTaskOutputDir>
@@ -21,6 +24,11 @@
     <None Include="build\OpenSerializers.Json.targets" Pack="true" PackagePath="build/OpenSerializers.Json.targets" />
     <None Include="..\..\README.md" Pack="true" PackagePath="README.md" PackageCopyToOutput="false" />
     <None Include="..\..\RELEASE_NOTES.md" Pack="true" PackagePath="RELEASE_NOTES.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
   <Target Name="OpenJson_SetPackageReleaseNotes" BeforeTargets="GenerateNuspec;_GetPackageFiles" Condition="Exists('$(MSBuildThisFileDirectory)..\..\RELEASE_NOTES.md')">

@@ -7,7 +7,8 @@ internal static class WellKnownTypeNames
     public const string IgnoreDataMember = "System.Runtime.Serialization.IgnoreDataMemberAttribute";
     public const string EnumMember = "System.Runtime.Serialization.EnumMemberAttribute";
     public const string JsonIgnore = "System.Text.Json.Serialization.JsonIgnoreAttribute";
-    public const string JsonSerializerContext = "System.Text.Json.Serialization.JsonSerializerContext";
+    public const string JsonSerializerContext =
+        "System.Text.Json.Serialization.JsonSerializerContext";
     public const string OpenJsonSerializerContext =
         "OpenSerializers.Json.OpenJsonSerializerContextAttribute";
 }

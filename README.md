@@ -27,11 +27,12 @@ OpenSerializers exists for the STJ path (REST/OpenAPI JSON and other hosts that 
 | `src/OpenSerializers.Json` | runtime attribute, options helper, pack host, `buildTransitive` targets |
 | `src/OpenSerializers.Json.Discovery` | DataContract graph walk and root emitter |
 | `src/OpenSerializers.Json.Tasks` | MSBuild task that runs before `CoreCompile` |
-| `tests/`, `benchmarks/`, `samples/` | TUnit/xUnit tests, BenchmarkDotNet, sample contracts and host |
+| `tests/`, `benchmarks/`, `samples/` | xUnit tests, BenchmarkDotNet, sample contracts and host |
 | `docs/` | design notes, ADRs, provenance, AOT baseline, integration notes |
 | `DESIGN-LOCK.md` | decisions that change only with the owner's say-so |
 
-Native AOT status of each package is in `docs/aot-baseline.md` once measured.
+Native AOT status of each package is in `docs/aot-baseline.md`. How OpenEndpoints
+and OpenTransport should consume this package is in `docs/integration-notes.md`.
 
 ## Build
 

@@ -7,18 +7,30 @@ namespace OpenSerializers.Json.Benchmarks;
 [DataContract]
 public sealed class BenchItem
 {
-    [DataMember] public required int Id { get; init; }
-    [DataMember] public required string Name { get; init; }
-    [DataMember] public required decimal Price { get; init; }
+    [DataMember]
+    public required int Id { get; init; }
+
+    [DataMember]
+    public required string Name { get; init; }
+
+    [DataMember]
+    public required decimal Price { get; init; }
 }
 
 [DataContract]
 public sealed class BenchOrder
 {
-    [DataMember] public required Guid Id { get; init; }
-    [DataMember] public required string Customer { get; init; }
-    [DataMember] public required List<BenchItem> Items { get; init; }
-    [DataMember] public required DateTimeOffset CreatedAt { get; init; }
+    [DataMember]
+    public required Guid Id { get; init; }
+
+    [DataMember]
+    public required string Customer { get; init; }
+
+    [DataMember]
+    public required List<BenchItem> Items { get; init; }
+
+    [DataMember]
+    public required DateTimeOffset CreatedAt { get; init; }
 }
 
 [OpenJsonSerializerContext]

@@ -566,10 +566,7 @@ public sealed class SingleBuildTests
 
         const string skipGenerate =
             "Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date";
-        var afterOption = _feed.Dotnet(
-            consumer,
-            "build -v:n --nologo -p:OpenJsonEmitArrays=false"
-        );
+        var afterOption = _feed.Dotnet(consumer, "build -v:n --nologo -p:OpenJsonEmitArrays=false");
         afterOption.ExitCode.Should().Be(0, because: afterOption.Output);
         afterOption.Output.Should().NotContain(skipGenerate, because: afterOption.Output);
     }
