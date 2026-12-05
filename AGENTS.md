@@ -72,6 +72,10 @@ first.
     the first commit. No personal address appears in a commit or a file.
 14. **No secrets** in the repository, ever. Registry keys live in repository secrets that the
     owner adds; agents never create registry accounts or keys.
+15. **No commercial or community-licensed test dependencies.** Tests use TUnit's built-in
+    assertions; the same applies to every package. `dotnet Scripts/BannedPackages.cs` fails on a
+    banned package id (`bannedPackages` in the script) in any tracked project file, package lock or
+    file-based app; it needs no private pattern and CI always runs it.
 
 ## Observability: no OpenTelemetry (recorded exception, #9)
 

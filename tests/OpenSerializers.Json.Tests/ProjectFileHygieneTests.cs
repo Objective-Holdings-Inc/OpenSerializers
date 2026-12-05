@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using FluentAssertions;
 
 namespace OpenSerializers.Json.Tests;
 
@@ -14,7 +13,7 @@ public sealed partial class ProjectFileHygieneTests
     private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", "node_modules"];
 
     [Test]
-    public void NoProjectFileHoldsAnAbsolutePath()
+    public async Task NoProjectFileHoldsAnAbsolutePath()
     {
         var root = FindRepoRoot();
         var offenders = new List<string>();
@@ -30,7 +29,7 @@ public sealed partial class ProjectFileHygieneTests
             }
         }
 
-        offenders.Should().BeEmpty();
+        await Assert.That(offenders).IsEmpty();
     }
 
     [Test]
@@ -43,8 +42,8 @@ public sealed partial class ProjectFileHygieneTests
     [Arguments("<A Include=\"$(SomeRoot)/src/x.csproj\" />", false)]
     [Arguments("<A Include=\"../../src/x/x.csproj\" />", false)]
     [Arguments("<A Include=\"https://example.org/x\" />", false)]
-    public void TheAbsolutePathPatternRecognisesUserPathsAndNothingElse(string line, bool expected) =>
-        AbsolutePath().IsMatch(line).Should().Be(expected);
+    public async Task TheAbsolutePathPatternRecognisesUserPathsAndNothingElse(string line, bool expected) =>
+        await Assert.That(AbsolutePath().IsMatch(line)).IsEqualTo(expected);
 
     private static IEnumerable<string> ProjectFiles(string folder)
     {

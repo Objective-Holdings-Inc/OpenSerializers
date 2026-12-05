@@ -23,6 +23,16 @@ of the conversion.
   open generics (summary by default, `OpenJsonWarnOpenGenerics=none` silences). Closed derived
   types stay roots. This reverses the source 1.0.4 silent skip (#5).
 
+### Removed
+
+- FluentAssertions 8.11.0 (Xceed non-commercial community licence): no commercial or
+  community-licensed test dependencies in this repository. Every assertion is translated one for
+  one to TUnit's built-in assertions, and the new `Scripts/BannedPackages.cs` fails on a banned
+  package id, or an id that starts with one (`bannedPackages`), in a tracked project file
+  (`*.csproj`, `*.fsproj`, `*.vbproj`, `*.props`, `*.targets`), `packages.lock.json` or
+  `#:package` directive, reading each file as a whole. It needs no private pattern, and CI runs it
+  on every change.
+
 ### Added
 
 - Repository skeleton: contract, design lock, CI and release workflows (Actions paused), review

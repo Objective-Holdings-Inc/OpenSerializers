@@ -6,7 +6,7 @@ invocable: false
 
 # OpenSerializers C# Coding Standards
 
-Provenance: copied on 2026-12-04 from the owner's internal C# coding standards (a private reference) and adapted to this repository. Naming §0 is binding here. Rules that only made sense for the owner's other applications (their database, their hub framework, their test framework, their tooling) are not part of this copy; this repository is a build-time generator (an MSBuild task and a discovery library) plus the small AOT-compatible runtime package `OpenSerializers.Json`, tested with TUnit and FluentAssertions.
+Provenance: copied on 2026-12-04 from the owner's internal C# coding standards (a private reference) and adapted to this repository. Naming §0 is binding here. Rules that only made sense for the owner's other applications (their database, their hub framework, their test framework, their tooling) are not part of this copy; this repository is a build-time generator (an MSBuild task and a discovery library) plus the small AOT-compatible runtime package `OpenSerializers.Json`, tested with TUnit and its built-in assertions.
 
 This skill merges the general modern C# practices with the owner's rules for var usage, collection expressions, analyzer hygiene, token handling in async code, csharpier and builds.
 
@@ -110,8 +110,8 @@ If you are unsure, open `.editorconfig` § ".NET Naming Rules" — do not invent
 ### 8. Test method hygiene
 
 - Test methods should avoid direct mutation of instance fields; prefer setup helpers or locals.
-- Tests use TUnit (`[Test]`, `[Arguments]`) with FluentAssertions. Do not assert on a constant (`true.Should().BeTrue()`); use meaningful conditions.
-- For byte[]/collections: compare contents (`Should().Equal(...)`, `Should().BeEquivalentTo(...)`), not references.
+- Tests use TUnit (`[Test]`, `[Arguments]`) with its built-in assertions (`await Assert.That(actual).IsEqualTo(expected)`); no other assertion library. Do not assert on a constant (`await Assert.That(true).IsTrue()`); use meaningful conditions.
+- For byte[]/collections: compare contents (`IsEquivalentTo(...)`), not references.
 - For private setup methods with unused params, remove the param from signature and update call sites, or use the value.
 - Fix braces and expression bodies in test code first.
 - Extract instance data assignments out of test method bodies into private helpers.

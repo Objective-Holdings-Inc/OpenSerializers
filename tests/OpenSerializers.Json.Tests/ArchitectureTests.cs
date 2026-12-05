@@ -1,4 +1,3 @@
-using FluentAssertions;
 using OpenSerializers.Json;
 using OpenSerializers.Json.Discovery;
 
@@ -7,7 +6,7 @@ namespace OpenSerializers.Json.Tests;
 public sealed class ArchitectureTests
 {
     [Test]
-    public void NoReferenceToAnyProductProject()
+    public async Task NoReferenceToAnyProductProject()
     {
         foreach (
             var assembly in new[]
@@ -17,30 +16,29 @@ public sealed class ArchitectureTests
             }
         )
         {
-            assembly.GetName().Name.Should().StartWith("OpenSerializers.");
+            await Assert.That(assembly.GetName().Name).StartsWith("OpenSerializers.");
             var names = assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty).ToArray();
-            names
-                .Should()
-                .OnlyContain(
-                    n =>
-                        n.StartsWith("System", StringComparison.Ordinal)
-                        || n.StartsWith("Microsoft", StringComparison.Ordinal)
-                        || n.StartsWith("netstandard", StringComparison.Ordinal)
-                        || n.StartsWith("mscorlib", StringComparison.Ordinal)
-                        || n.StartsWith("OpenSerializers", StringComparison.Ordinal),
-                    because: string.Join(", ", names)
-                );
+            await Assert
+                .That(names)
+                .All(n =>
+                    n.StartsWith("System", StringComparison.Ordinal)
+                    || n.StartsWith("Microsoft", StringComparison.Ordinal)
+                    || n.StartsWith("netstandard", StringComparison.Ordinal)
+                    || n.StartsWith("mscorlib", StringComparison.Ordinal)
+                    || n.StartsWith("OpenSerializers", StringComparison.Ordinal)
+                )
+                .Because(string.Join(", ", names));
         }
     }
 
     [Test]
-    public void JsonPackageDoesNotReferenceOpenTransportSerialization()
+    public async Task JsonPackageDoesNotReferenceOpenTransportSerialization()
     {
         var names = typeof(OpenJsonSerializerContextAttribute)
             .Assembly.GetReferencedAssemblies()
             .Select(a => a.Name ?? string.Empty)
             .ToArray();
-        names.Should().NotContain("OpenTransport.Serialization");
-        names.Should().NotContain(n => n.StartsWith("OpenTransport", StringComparison.Ordinal));
+        await Assert.That(names).DoesNotContain("OpenTransport.Serialization");
+        await Assert.That(names).DoesNotContain(n => n.StartsWith("OpenTransport", StringComparison.Ordinal));
     }
 }

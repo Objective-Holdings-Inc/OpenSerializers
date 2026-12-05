@@ -9,6 +9,15 @@
    no personal address appears in a commit or a file.
 5. Product, tenant and personal names never appear in files or commit messages: set
    `OS_BANNED_TERMS` to the maintainers' pattern and run `dotnet Scripts/BannedTerms.cs`.
+   No commercial or community-licensed test dependencies (FluentAssertions is one):
+   `dotnet Scripts/BannedPackages.cs` refuses a banned package id, or an id that starts with one
+   (needs no pattern; CI always runs it). It reads each tracked `*.csproj`, `*.fsproj`,
+   `*.vbproj`, `*.props`, `*.targets` and `packages.lock.json` as a whole, and the `#:package`
+   lines of tracked `*.cs`, so a reference split over several lines, an `Include="a;b"` list,
+   either quote style and a lock key are all found. To check the gate itself, run it from a
+   scratch git repository (after `git add`, one project file per folder) holding any of those
+   forms: it prints `file:line: banned package <id>` and exits 1; without them it exits 0; outside
+   a git repository it exits 2.
 6. Behaviour shared with the OpenTransport repositories (the strict wire codec) is agreed there
    first. This package is the STJ root emitter only.
 7. Reviews are done by maintainers and their review agents; there is no automated review bot.

@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
-using FluentAssertions;
 
 namespace OpenSerializers.Json.Package.Tests;
 
@@ -19,7 +18,7 @@ public sealed class SingleBuildTests
     public SingleBuildTests(PackageFeedFixture feed) => _feed = feed;
 
     [Test]
-    public void Pack_consume_and_single_build_includes_datacontract_roots()
+    public async Task Pack_consume_and_single_build_includes_datacontract_roots()
     {
         var consumer = _feed.CreateConsumer("Consumer");
         WriteModelsAndProgram(
@@ -63,16 +62,16 @@ public sealed class SingleBuildTests
         );
 
         var build1 = _feed.Dotnet(consumer, "build --nologo");
-        build1.ExitCode.Should().Be(0, because: build1.Output);
-        build1.Output.Should().NotContain("SYSLIB1031");
+        await Assert.That(build1.ExitCode).IsEqualTo(0).Because(build1.Output);
+        await Assert.That(build1.Output).DoesNotContain("SYSLIB1031");
 
         var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
-        generated.Should().NotBeEmpty("generated OpenJson file should exist after one build");
+        await Assert.That(generated).IsNotEmpty().Because("generated OpenJson file should exist after one build");
         var generatedText = File.ReadAllText(generated[0]);
-        generatedText.Should().Contain("FooDto");
-        generatedText.Should().Contain("TypeInfoPropertyName = \"ListOf_");
+        await Assert.That(generatedText).Contains("FooDto");
+        await Assert.That(generatedText).Contains("TypeInfoPropertyName = \"ListOf_");
 
-        _feed.Dotnet(consumer, "run --no-build --nologo").ExitCode.Should().Be(0);
+        await Assert.That(_feed.Dotnet(consumer, "run --no-build --nologo").ExitCode).IsEqualTo(0);
 
         File.AppendAllText(
             Path.Combine(consumer, "Models.cs"),
@@ -86,13 +85,13 @@ public sealed class SingleBuildTests
             }
             """
         );
-        _feed.Dotnet(consumer, "build --nologo").ExitCode.Should().Be(0);
+        await Assert.That(_feed.Dotnet(consumer, "build --nologo").ExitCode).IsEqualTo(0);
         var generated2 = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
-        File.ReadAllText(generated2.Single()).Should().Contain("BarDto");
+        await Assert.That(File.ReadAllText(generated2.Single())).Contains("BarDto");
     }
 
     [Test]
-    public void ListStarDto_with_EmitList_builds_without_SYSLIB1031()
+    public async Task ListStarDto_with_EmitList_builds_without_SYSLIB1031()
     {
         var consumer = _feed.CreateConsumer("ConsumerList");
         WriteModelsAndProgram(
@@ -151,21 +150,21 @@ public sealed class SingleBuildTests
         );
 
         var build = _feed.Dotnet(consumer, "build --nologo");
-        build.ExitCode.Should().Be(0, because: build.Output);
-        build.Output.Should().NotContain("SYSLIB1031");
-        build.Output.Should().NotContain("error CS");
+        await Assert.That(build.ExitCode).IsEqualTo(0).Because(build.Output);
+        await Assert.That(build.Output).DoesNotContain("SYSLIB1031");
+        await Assert.That(build.Output).DoesNotContain("error CS");
 
         var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single();
         var text = File.ReadAllText(generated);
-        text.Should().Contain("ListMoneyDetailsDto");
-        text.Should().Contain("TypeInfoPropertyName = \"ListOf_");
-        text.Should().Contain("[JsonSerializable(typeof(global::Consumer.ListMoneyDetailsDto))]");
+        await Assert.That(text).Contains("ListMoneyDetailsDto");
+        await Assert.That(text).Contains("TypeInfoPropertyName = \"ListOf_");
+        await Assert.That(text).Contains("[JsonSerializable(typeof(global::Consumer.ListMoneyDetailsDto))]");
 
-        _feed.Dotnet(consumer, "run --no-build --nologo").ExitCode.Should().Be(0);
+        await Assert.That(_feed.Dotnet(consumer, "run --no-build --nologo").ExitCode).IsEqualTo(0);
     }
 
     [Test]
-    public void ImplicitUsings_discovers_IReadOnlyList_members_without_file_using()
+    public async Task ImplicitUsings_discovers_IReadOnlyList_members_without_file_using()
     {
         var consumer = _feed.CreateConsumer("ConsumerImplicitUsings");
         WriteModelsAndProgram(
@@ -217,16 +216,16 @@ public sealed class SingleBuildTests
         );
 
         var build = _feed.Dotnet(consumer, "build --nologo");
-        build.ExitCode.Should().Be(0, because: build.Output);
+        await Assert.That(build.ExitCode).IsEqualTo(0).Because(build.Output);
         var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single();
         var text = File.ReadAllText(generated);
-        text.Should().Contain("List<");
-        text.Should().Contain("IReadOnlyList");
-        _feed.Dotnet(consumer, "run --no-build --nologo").ExitCode.Should().Be(0);
+        await Assert.That(text).Contains("List<");
+        await Assert.That(text).Contains("IReadOnlyList");
+        await Assert.That(_feed.Dotnet(consumer, "run --no-build --nologo").ExitCode).IsEqualTo(0);
     }
 
     [Test]
-    public void Generic_dto_inheritance_emits_OSJ0009_and_does_not_fail_discovery()
+    public async Task Generic_dto_inheritance_emits_OSJ0009_and_does_not_fail_discovery()
     {
         var consumer = _feed.CreateConsumer("ConsumerGeneric");
         WriteModelsAndProgram(
@@ -284,18 +283,18 @@ public sealed class SingleBuildTests
 
         var build = _feed.Dotnet(consumer, "build --nologo");
         // Discovery must surface OSJ0009 rather than only a cryptic STJ CS0102.
-        build.Output.Should().Contain("OSJ0009", because: build.Output);
+        await Assert.That(build.Output).Contains("OSJ0009").Because(build.Output);
 
         var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
-        generated.Should().NotBeEmpty(because: build.Output);
+        await Assert.That(generated).IsNotEmpty().Because(build.Output);
         var text = File.ReadAllText(generated[0]);
-        text.Should().Contain("QueryGroupResultDto");
-        text.Should().Contain("QuerySubGroupResultDto");
-        text.Should().Contain("HolderDto");
+        await Assert.That(text).Contains("QueryGroupResultDto");
+        await Assert.That(text).Contains("QuerySubGroupResultDto");
+        await Assert.That(text).Contains("HolderDto");
     }
 
     [Test]
-    public void Stamp_without_generated_sources_incremental_build_regenerates()
+    public async Task Stamp_without_generated_sources_incremental_build_regenerates()
     {
         var consumer = _feed.CreateConsumer("ConsumerStampSkip");
         WriteModelsAndProgram(
@@ -328,37 +327,39 @@ public sealed class SingleBuildTests
         );
 
         var build1 = _feed.Dotnet(consumer, "build --nologo");
-        build1.ExitCode.Should().Be(0, because: build1.Output);
+        await Assert.That(build1.ExitCode).IsEqualTo(0).Because(build1.Output);
 
         var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
-        generated.Should().NotBeEmpty("generated OpenJson file should exist after first build");
+        await Assert.That(generated).IsNotEmpty().Because("generated OpenJson file should exist after first build");
         var stamps = Directory.GetFiles(consumer, "stamp.openjson", SearchOption.AllDirectories);
-        stamps.Should().NotBeEmpty("stamp.openjson should exist after first build");
+        await Assert.That(stamps).IsNotEmpty().Because("stamp.openjson should exist after first build");
 
         foreach (var path in generated)
         {
             File.Delete(path);
         }
 
-        Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Should().BeEmpty();
-        File.Exists(stamps[0]).Should().BeTrue("stamp must remain so this is an incremental skip");
+        await Assert.That(Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)).IsEmpty();
+        await Assert.That(File.Exists(stamps[0])).IsTrue().Because("stamp must remain so this is an incremental skip");
 
         var incremental = _feed.Dotnet(consumer, "build --nologo");
-        incremental.ExitCode.Should().Be(0, because: incremental.Output);
-        incremental.Output.Should().NotContain("CS0534");
-        incremental.Output.Should().NotContain("error CS");
+        await Assert.That(incremental.ExitCode).IsEqualTo(0).Because(incremental.Output);
+        await Assert.That(incremental.Output).DoesNotContain("CS0534");
+        await Assert.That(incremental.Output).DoesNotContain("error CS");
 
-        Directory
-            .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
-            .Should()
-            .NotBeEmpty("incremental build must regenerate *.OpenJson.g.cs when stamp is stale");
-        File.ReadAllText(Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single())
-            .Should()
-            .Contain("FooDto");
+        await Assert
+            .That(Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories))
+            .IsNotEmpty()
+            .Because("incremental build must regenerate *.OpenJson.g.cs when stamp is stale");
+        await Assert
+            .That(
+                File.ReadAllText(Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single())
+            )
+            .Contains("FooDto");
     }
 
     [Test]
-    public void Second_build_skips_generation_and_CoreCompile()
+    public async Task Second_build_skips_generation_and_CoreCompile()
     {
         var consumer = _feed.CreateConsumer("ConsumerIncremental");
         WriteModelsAndProgram(
@@ -391,23 +392,17 @@ public sealed class SingleBuildTests
         );
 
         var build1 = _feed.Dotnet(consumer, "build --nologo");
-        build1.ExitCode.Should().Be(0, because: build1.Output);
+        await Assert.That(build1.ExitCode).IsEqualTo(0).Because(build1.Output);
 
-        var stamp = Directory
-            .GetFiles(consumer, "stamp.openjson", SearchOption.AllDirectories)
-            .Should()
-            .ContainSingle()
-            .Subject;
-        var generated = Directory
-            .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
-            .Should()
-            .ContainSingle()
-            .Subject;
-        var dll = Directory
-            .GetFiles(Path.Combine(consumer, "bin"), "Consumer.dll", SearchOption.AllDirectories)
-            .Should()
-            .ContainSingle()
-            .Subject;
+        var stamp = await Assert
+            .That(Directory.GetFiles(consumer, "stamp.openjson", SearchOption.AllDirectories))
+            .HasSingleItem();
+        var generated = await Assert
+            .That(Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories))
+            .HasSingleItem();
+        var dll = await Assert
+            .That(Directory.GetFiles(Path.Combine(consumer, "bin"), "Consumer.dll", SearchOption.AllDirectories))
+            .HasSingleItem();
 
         var stampTime = File.GetLastWriteTimeUtc(stamp);
         var generatedTime = File.GetLastWriteTimeUtc(generated);
@@ -417,27 +412,25 @@ public sealed class SingleBuildTests
             "Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date";
 
         var incremental = _feed.Dotnet(consumer, "build -v:n --nologo");
-        incremental.ExitCode.Should().Be(0, because: incremental.Output);
-        incremental.Output.Should().Contain(SKIP_GENERATE, because: incremental.Output);
-        incremental
-            .Output.Should()
-            .Contain(
-                "Skipping target \"CoreCompile\" because all output files are up-to-date",
-                because: incremental.Output
-            );
+        await Assert.That(incremental.ExitCode).IsEqualTo(0).Because(incremental.Output);
+        await Assert.That(incremental.Output).Contains(SKIP_GENERATE).Because(incremental.Output);
+        await Assert
+            .That(incremental.Output)
+            .Contains("Skipping target \"CoreCompile\" because all output files are up-to-date")
+            .Because(incremental.Output);
 
-        File.GetLastWriteTimeUtc(stamp).Should().Be(stampTime);
-        File.GetLastWriteTimeUtc(generated).Should().Be(generatedTime);
-        File.GetLastWriteTimeUtc(dll).Should().Be(dllTime);
+        await Assert.That(File.GetLastWriteTimeUtc(stamp)).IsEqualTo(stampTime);
+        await Assert.That(File.GetLastWriteTimeUtc(generated)).IsEqualTo(generatedTime);
+        await Assert.That(File.GetLastWriteTimeUtc(dll)).IsEqualTo(dllTime);
 
         File.AppendAllText(Path.Combine(consumer, "Models.cs"), "\n// touch for rediscovery\n");
         var afterTouch = _feed.Dotnet(consumer, "build -v:n --nologo");
-        afterTouch.ExitCode.Should().Be(0, because: afterTouch.Output);
-        afterTouch.Output.Should().NotContain(SKIP_GENERATE, because: afterTouch.Output);
+        await Assert.That(afterTouch.ExitCode).IsEqualTo(0).Because(afterTouch.Output);
+        await Assert.That(afterTouch.Output).DoesNotContain(SKIP_GENERATE).Because(afterTouch.Output);
     }
 
     [Test]
-    public void Removing_a_compile_item_reruns_generation()
+    public async Task Removing_a_compile_item_reruns_generation()
     {
         var consumer = _feed.CreateConsumer("ConsumerRemoveDto");
         WriteModelsAndProgram(
@@ -480,36 +473,26 @@ public sealed class SingleBuildTests
         );
 
         var build1 = _feed.Dotnet(consumer, "build --nologo");
-        build1.ExitCode.Should().Be(0, because: build1.Output);
-        File.ReadAllText(
-                Directory
-                    .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
-                    .Should()
-                    .ContainSingle()
-                    .Subject
-            )
-            .Should()
-            .Contain("BarDto");
+        await Assert.That(build1.ExitCode).IsEqualTo(0).Because(build1.Output);
+        var generatedWithBar = await Assert
+            .That(Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories))
+            .HasSingleItem();
+        await Assert.That(File.ReadAllText(generatedWithBar)).Contains("BarDto");
 
         File.Delete(Path.Combine(consumer, "BarDto.cs"));
         const string SKIP_GENERATE =
             "Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date";
         var afterDelete = _feed.Dotnet(consumer, "build -v:n --nologo");
-        afterDelete.ExitCode.Should().Be(0, because: afterDelete.Output);
-        afterDelete.Output.Should().NotContain(SKIP_GENERATE, because: afterDelete.Output);
-        File.ReadAllText(
-                Directory
-                    .GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories)
-                    .Should()
-                    .ContainSingle()
-                    .Subject
-            )
-            .Should()
-            .NotContain("BarDto");
+        await Assert.That(afterDelete.ExitCode).IsEqualTo(0).Because(afterDelete.Output);
+        await Assert.That(afterDelete.Output).DoesNotContain(SKIP_GENERATE).Because(afterDelete.Output);
+        var generatedWithoutBar = await Assert
+            .That(Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories))
+            .HasSingleItem();
+        await Assert.That(File.ReadAllText(generatedWithoutBar)).DoesNotContain("BarDto");
     }
 
     [Test]
-    public void Changing_emit_option_reruns_generation()
+    public async Task Changing_emit_option_reruns_generation()
     {
         var consumer = _feed.CreateConsumer("ConsumerEmitOption");
         WriteModelsAndProgram(
@@ -537,17 +520,17 @@ public sealed class SingleBuildTests
         );
 
         var build1 = _feed.Dotnet(consumer, "build --nologo");
-        build1.ExitCode.Should().Be(0, because: build1.Output);
+        await Assert.That(build1.ExitCode).IsEqualTo(0).Because(build1.Output);
 
         const string SKIP_GENERATE =
             "Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date";
         var afterOption = _feed.Dotnet(consumer, "build -v:n --nologo -p:OpenJsonEmitArrays=false");
-        afterOption.ExitCode.Should().Be(0, because: afterOption.Output);
-        afterOption.Output.Should().NotContain(SKIP_GENERATE, because: afterOption.Output);
+        await Assert.That(afterOption.ExitCode).IsEqualTo(0).Because(afterOption.Output);
+        await Assert.That(afterOption.Output).DoesNotContain(SKIP_GENERATE).Because(afterOption.Output);
     }
 
     [Test]
-    public void Transitive_dependent_without_context_skips_generation_on_second_build()
+    public async Task Transitive_dependent_without_context_skips_generation_on_second_build()
     {
         var root = _feed.CreateConsumer("ConsumerGraph");
         var lib = Path.Combine(root, "Lib");
@@ -623,28 +606,23 @@ public sealed class SingleBuildTests
         );
 
         var build1 = _feed.Dotnet(app, "build --nologo");
-        build1.ExitCode.Should().Be(0, because: build1.Output);
+        await Assert.That(build1.ExitCode).IsEqualTo(0).Because(build1.Output);
 
-        var libStamp = Directory
-            .GetFiles(lib, "stamp.openjson", SearchOption.AllDirectories)
-            .Should()
-            .ContainSingle()
-            .Subject;
-        var appStamp = Directory
-            .GetFiles(app, "stamp.openjson", SearchOption.AllDirectories)
-            .Should()
-            .ContainSingle("App must write stamp.openjson even without a serializer context")
-            .Subject;
-        var libDll = Directory
-            .GetFiles(Path.Combine(lib, "bin"), "Lib.dll", SearchOption.AllDirectories)
-            .Should()
-            .ContainSingle()
-            .Subject;
-        var appDll = Directory
-            .GetFiles(Path.Combine(app, "bin"), "App.dll", SearchOption.AllDirectories)
-            .Should()
-            .ContainSingle()
-            .Subject;
+        var libStamp = await Assert
+            .That(Directory.GetFiles(lib, "stamp.openjson", SearchOption.AllDirectories))
+            .HasSingleItem();
+        var appStamps = Directory.GetFiles(app, "stamp.openjson", SearchOption.AllDirectories);
+        await Assert
+            .That(appStamps)
+            .HasSingleItem()
+            .Because("App must write stamp.openjson even without a serializer context");
+        var appStamp = appStamps[0];
+        var libDll = await Assert
+            .That(Directory.GetFiles(Path.Combine(lib, "bin"), "Lib.dll", SearchOption.AllDirectories))
+            .HasSingleItem();
+        var appDll = await Assert
+            .That(Directory.GetFiles(Path.Combine(app, "bin"), "App.dll", SearchOption.AllDirectories))
+            .HasSingleItem();
 
         var libStampTime = File.GetLastWriteTimeUtc(libStamp);
         var libDllTime = File.GetLastWriteTimeUtc(libDll);
@@ -652,28 +630,24 @@ public sealed class SingleBuildTests
         var appDllTime = File.GetLastWriteTimeUtc(appDll);
 
         var incremental = _feed.Dotnet(app, "build -v:n --nologo");
-        incremental.ExitCode.Should().Be(0, because: incremental.Output);
-        incremental
-            .Output.Should()
-            .Contain(
-                "Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date",
-                because: incremental.Output
-            );
-        incremental
-            .Output.Should()
-            .Contain(
-                "Skipping target \"CoreCompile\" because all output files are up-to-date",
-                because: incremental.Output
-            );
+        await Assert.That(incremental.ExitCode).IsEqualTo(0).Because(incremental.Output);
+        await Assert
+            .That(incremental.Output)
+            .Contains("Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date")
+            .Because(incremental.Output);
+        await Assert
+            .That(incremental.Output)
+            .Contains("Skipping target \"CoreCompile\" because all output files are up-to-date")
+            .Because(incremental.Output);
 
-        File.GetLastWriteTimeUtc(libStamp).Should().Be(libStampTime);
-        File.GetLastWriteTimeUtc(libDll).Should().Be(libDllTime);
-        File.GetLastWriteTimeUtc(appStamp).Should().Be(appStampTime);
-        File.GetLastWriteTimeUtc(appDll).Should().Be(appDllTime);
+        await Assert.That(File.GetLastWriteTimeUtc(libStamp)).IsEqualTo(libStampTime);
+        await Assert.That(File.GetLastWriteTimeUtc(libDll)).IsEqualTo(libDllTime);
+        await Assert.That(File.GetLastWriteTimeUtc(appStamp)).IsEqualTo(appStampTime);
+        await Assert.That(File.GetLastWriteTimeUtc(appDll)).IsEqualTo(appDllTime);
     }
 
     [Test]
-    public void Packed_release_notes_open_with_this_version_and_keep_the_source_history_as_provenance()
+    public async Task Packed_release_notes_open_with_this_version_and_keep_the_source_history_as_provenance()
     {
         var nupkg = Path.Combine(_feed.Feed, $"OpenSerializers.Json.{_feed.PackageVersion}.nupkg");
         using var archive = ZipFile.OpenRead(nupkg);
@@ -681,11 +655,11 @@ public sealed class SingleBuildTests
         var nuspec = XDocument.Load(nuspecStream);
         var notes = nuspec.Descendants().Single(e => e.Name.LocalName == "releaseNotes").Value.Replace("\r\n", "\n");
 
-        notes.Should().StartWith($"# Release Notes\n\n## {_feed.BaseVersion}\n");
+        await Assert.That(notes).StartsWith($"# Release Notes\n\n## {_feed.BaseVersion}\n");
         var provenance = notes.IndexOf("\n## Provenance", StringComparison.Ordinal);
-        provenance.Should().BeGreaterThan(0, "the 1.0.x history is kept, labelled as provenance");
-        notes[..provenance].Should().NotContain("Initial release");
-        notes[provenance..].Should().Contain("Initial release of OpenSerializers.Json");
+        await Assert.That(provenance).IsGreaterThan(0).Because("the 1.0.x history is kept, labelled as provenance");
+        await Assert.That(notes[..provenance]).DoesNotContain("Initial release");
+        await Assert.That(notes[provenance..]).Contains("Initial release of OpenSerializers.Json");
     }
 
     private static void WriteModelsAndProgram(string consumer, string models, string program)

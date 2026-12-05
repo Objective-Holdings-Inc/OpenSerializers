@@ -20,7 +20,6 @@
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="TUnit" Version="$(TUnitVersion)" />
-    <PackageVersion Include="FluentAssertions" Version="8.11.0" />
     <PackageVersion Include="Verify.TUnit" Version="$(VerifyVersion)" />
   </ItemGroup>
   <ItemGroup Label="Benchmarks">

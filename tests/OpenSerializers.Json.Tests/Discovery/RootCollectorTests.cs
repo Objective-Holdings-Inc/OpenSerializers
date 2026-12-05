@@ -1,4 +1,3 @@
-using FluentAssertions;
 using OpenSerializers.Json.Discovery;
 using OpenSerializers.Json.Tests.Infrastructure;
 
@@ -69,30 +68,31 @@ public sealed class RootCollectorTests
         """;
 
     [Test]
-    public void Discovers_nested_graph_and_collection_roots()
+    public async Task Discovers_nested_graph_and_collection_roots()
     {
         var compilation = CompilationHelper.Create(CONTEXT_AND_MODELS);
         var result = JsonSerializableRootCollector.Collect(compilation);
 
-        result.Contexts.Should().ContainSingle();
+        await Assert.That(result.Contexts).HasSingleItem();
         var ctx = result.Contexts[0];
-        ctx.IsPartial.Should().BeTrue();
-        ctx.DerivesFromJsonSerializerContext.Should().BeTrue();
-        ctx.TypeName.Should().Be("TestJsonContext");
+        await Assert.That(ctx.IsPartial).IsTrue();
+        await Assert.That(ctx.DerivesFromJsonSerializerContext).IsTrue();
+        await Assert.That(ctx.TypeName).IsEqualTo("TestJsonContext");
 
         var roots = ctx.RootTypeDisplayNames;
-        roots.Should().Contain(r => r.Contains("ParentDto") && !r.Contains("List") && !r.EndsWith("[]"));
-        roots.Should().NotContain(r => r.Contains("ParentDto[]"));
-        roots.Should().NotContain(r => r.Contains("List<") && r.Contains("ParentDto"));
-        roots.Should().Contain(r => r.Contains("ChildDto"));
-        roots.Should().Contain(r => r.Contains("List<") && r.Contains("ChildDto"));
-        roots.Should().Contain(r => r.Contains("Status"));
-        roots.Should().Contain(r => r.Contains("Dictionary"));
-        roots.Should().Contain(r => r.Contains("IReadOnlyCollection") && r.Contains("string"));
+        await Assert.That(roots).Contains(r => r.Contains("ParentDto") && !r.Contains("List") && !r.EndsWith("[]"));
+        await Assert.That(roots).DoesNotContain(r => r.Contains("ParentDto[]"));
+        await Assert.That(roots).DoesNotContain(r => r.Contains("List<") && r.Contains("ParentDto"));
+        await Assert.That(roots).Contains(r => r.Contains("ChildDto"));
+        await Assert.That(roots).Contains(r => r.Contains("List<") && r.Contains("ChildDto"));
+        await Assert.That(roots).Contains(r => r.Contains("Status"));
+        await Assert.That(roots).Contains(r => r.Contains("Dictionary"));
+        await Assert.That(roots).Contains(r => r.Contains("IReadOnlyCollection") && r.Contains("string"));
 
         // Collection wrappers that appear as members get explicit TypeInfoPropertyName.
-        ctx.Roots.Should()
-            .Contain(r =>
+        await Assert
+            .That(ctx.Roots)
+            .Contains(r =>
                 r.TypeDisplayName.Contains("List<")
                 && r.TypeDisplayName.Contains("ChildDto")
                 && r.TypeInfoPropertyName != null
@@ -101,7 +101,7 @@ public sealed class RootCollectorTests
     }
 
     [Test]
-    public void Discovers_list_members_from_global_usings_without_file_using()
+    public async Task Discovers_list_members_from_global_usings_without_file_using()
     {
         const string GLOBAL_USINGS = "global using System.Collections.Generic;";
         const string SOURCE = """
@@ -135,12 +135,12 @@ public sealed class RootCollectorTests
         var compilation = CompilationHelper.Create(GLOBAL_USINGS, SOURCE);
         var result = JsonSerializableRootCollector.Collect(compilation);
         var roots = result.Contexts[0].RootTypeDisplayNames;
-        roots.Should().Contain(r => r.Contains("List<") && r.Contains("ChildDto"));
-        roots.Should().Contain(r => r.Contains("IReadOnlyList") && r.Contains("string"));
+        await Assert.That(roots).Contains(r => r.Contains("List<") && r.Contains("ChildDto"));
+        await Assert.That(roots).Contains(r => r.Contains("IReadOnlyList") && r.Contains("string"));
     }
 
     [Test]
-    public void Skips_JsonElement_DataMember_and_does_not_emit_JsonValueKind()
+    public async Task Skips_JsonElement_DataMember_and_does_not_emit_JsonValueKind()
     {
         const string SOURCE = """
             using System.Runtime.Serialization;
@@ -162,23 +162,23 @@ public sealed class RootCollectorTests
             """;
 
         var compilation = CompilationHelper.Create(SOURCE);
-        compilation
-            .GetTypeByMetadataName("System.Text.Json.JsonElement")
-            .Should()
-            .NotBeNull("the test compilation must resolve JsonElement");
+        await Assert
+            .That(compilation.GetTypeByMetadataName("System.Text.Json.JsonElement"))
+            .IsNotNull()
+            .Because("the test compilation must resolve JsonElement");
         var result = JsonSerializableRootCollector.Collect(compilation);
 
-        result.Contexts.Should().ContainSingle();
+        await Assert.That(result.Contexts).HasSingleItem();
         var names = result.Contexts[0].RootTypeDisplayNames;
-        names.Should().Contain(r => r.Contains("EnvelopeDto") && !r.Contains("List") && !r.EndsWith("[]"));
-        names.Should().NotContain(r => r.Contains("JsonElement"));
-        names.Should().NotContain(r => r.Contains("JsonValueKind"));
-        names.Should().NotContain(r => r.Contains("JsonDocument"));
-        names.Should().NotContain(r => r.Contains("JsonNode"));
+        await Assert.That(names).Contains(r => r.Contains("EnvelopeDto") && !r.Contains("List") && !r.EndsWith("[]"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("JsonElement"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("JsonValueKind"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("JsonDocument"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("JsonNode"));
     }
 
     [Test]
-    public void Skips_IFormFile_DataContract_as_json_root()
+    public async Task Skips_IFormFile_DataContract_as_json_root()
     {
         const string SOURCE = """
             using System.IO;
@@ -226,29 +226,29 @@ public sealed class RootCollectorTests
         var compilation = CompilationHelper.Create(SOURCE);
         var result = JsonSerializableRootCollector.Collect(compilation);
 
-        result.Contexts.Should().ContainSingle();
+        await Assert.That(result.Contexts).HasSingleItem();
         var names = result.Contexts[0].RootTypeDisplayNames;
-        names.Should().Contain(r => r.Contains("OkDto") && !r.Contains("List") && !r.EndsWith("[]"));
-        names.Should().NotContain(r => r.Contains("UploadDto"));
-        names.Should().NotContain(r => r.Contains("WrapperDto"));
-        names.Should().NotContain(r => r.Contains("IFormFile"));
-        names.Should().NotContain(r => r.Contains("Stream"));
+        await Assert.That(names).Contains(r => r.Contains("OkDto") && !r.Contains("List") && !r.EndsWith("[]"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("UploadDto"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("WrapperDto"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("IFormFile"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("Stream"));
     }
 
     [Test]
-    public void Skips_open_generic_datacontract_with_summary_warning_by_default()
+    public async Task Skips_open_generic_datacontract_with_summary_warning_by_default()
     {
         var compilation = CompilationHelper.Create(CONTEXT_AND_MODELS);
         var result = JsonSerializableRootCollector.Collect(compilation);
         var osj0004 = result.Diagnostics.Where(d => d.Id == "OSJ0004").ToList();
-        osj0004.Should().ContainSingle();
-        osj0004[0].Message.Should().Contain("Skipped");
-        osj0004[0].Message.Should().Contain("open generic");
-        result.Contexts[0].RootTypeDisplayNames.Should().NotContain(r => r.Contains("WrapperDto<T>"));
+        await Assert.That(osj0004).HasSingleItem();
+        await Assert.That(osj0004[0].Message).Contains("Skipped");
+        await Assert.That(osj0004[0].Message).Contains("open generic");
+        await Assert.That(result.Contexts[0].RootTypeDisplayNames).DoesNotContain(r => r.Contains("WrapperDto<T>"));
     }
 
     [Test]
-    public void Open_generic_warning_mode_all_emits_per_type()
+    public async Task Open_generic_warning_mode_all_emits_per_type()
     {
         const string SOURCE = """
             using System.Runtime.Serialization;
@@ -277,12 +277,12 @@ public sealed class RootCollectorTests
             new DiscoveryOptions { OpenGenericWarningMode = OpenGenericWarningMode.All }
         );
         var openGeneric = result.Diagnostics.Where(d => d.Id == "OSJ0004").ToList();
-        openGeneric.Should().HaveCount(2);
-        openGeneric.Should().OnlyContain(d => d.Message.Contains("was skipped"));
+        await Assert.That(openGeneric).Count().IsEqualTo(2);
+        await Assert.That(openGeneric).All(d => d.Message.Contains("was skipped"));
     }
 
     [Test]
-    public void Abstract_open_generic_datacontract_warns_osj0004_and_closed_derived_type_stays_a_root()
+    public async Task Abstract_open_generic_datacontract_warns_osj0004_and_closed_derived_type_stays_a_root()
     {
         const string SOURCE = """
             using System;
@@ -310,25 +310,27 @@ public sealed class RootCollectorTests
             new DiscoveryOptions { OpenGenericWarningMode = OpenGenericWarningMode.All }
         );
         var osj0004 = result.Diagnostics.Where(d => d.Id == "OSJ0004").ToList();
-        osj0004.Should().ContainSingle();
-        osj0004[0].Message.Should().Contain("AbstractOpenGenericDto<TFields>");
-        result.Contexts[0].RootTypeDisplayNames.Should().Contain(r => r.Contains("ClosedRequest"));
-        result.Contexts[0].RootTypeDisplayNames.Should().NotContain(r => r.Contains("AbstractOpenGenericDto"));
+        await Assert.That(osj0004).HasSingleItem();
+        await Assert.That(osj0004[0].Message).Contains("AbstractOpenGenericDto<TFields>");
+        await Assert.That(result.Contexts[0].RootTypeDisplayNames).Contains(r => r.Contains("ClosedRequest"));
+        await Assert
+            .That(result.Contexts[0].RootTypeDisplayNames)
+            .DoesNotContain(r => r.Contains("AbstractOpenGenericDto"));
     }
 
     [Test]
-    public void Open_generic_warning_mode_none_is_silent()
+    public async Task Open_generic_warning_mode_none_is_silent()
     {
         var compilation = CompilationHelper.Create(CONTEXT_AND_MODELS);
         var result = JsonSerializableRootCollector.Collect(
             compilation,
             new DiscoveryOptions { OpenGenericWarningMode = OpenGenericWarningMode.None }
         );
-        result.Diagnostics.Should().NotContain(d => d.Id == "OSJ0004");
+        await Assert.That(result.Diagnostics).DoesNotContain(d => d.Id == "OSJ0004");
     }
 
     [Test]
-    public void List_dto_name_gets_mangled_list_roots_without_short_name_collision()
+    public async Task List_dto_name_gets_mangled_list_roots_without_short_name_collision()
     {
         const string SOURCE = """
             using System.Collections.Generic;
@@ -364,8 +366,9 @@ public sealed class RootCollectorTests
         var result = JsonSerializableRootCollector.Collect(compilation);
         var ctx = result.Contexts[0];
 
-        ctx.Roots.Should()
-            .Contain(r =>
+        await Assert
+            .That(ctx.Roots)
+            .Contains(r =>
                 r.TypeDisplayName.Contains("ListMoneyDetailsDto", StringComparison.Ordinal)
                 && !r.TypeDisplayName.Contains("List<", StringComparison.Ordinal)
                 && r.TypeInfoPropertyName == null
@@ -376,27 +379,29 @@ public sealed class RootCollectorTests
             && r.TypeDisplayName.Contains("MoneyDetailsDto", StringComparison.Ordinal)
             && !r.TypeDisplayName.Contains("ListMoney", StringComparison.Ordinal)
         );
-        listOfMoney.TypeInfoPropertyName.Should().NotBeNullOrEmpty();
-        listOfMoney.TypeInfoPropertyName.Should().StartWith("ListOf_");
+        await Assert.That(listOfMoney.TypeInfoPropertyName).IsNotNull().And.IsNotEmpty();
+        await Assert.That(listOfMoney.TypeInfoPropertyName).StartsWith("ListOf_");
 
         // Emitted attributes must use TypeInfoPropertyName for List<> roots.
         var emit = OpenJsonContextSourceEmitter.Emit(ctx);
-        emit.Should().Contain("TypeInfoPropertyName = \"ListOf_");
-        emit.Should().Contain("typeof(global::System.Collections.Generic.List<global::Tests.MoneyDetailsDto>)");
+        await Assert.That(emit).Contains("TypeInfoPropertyName = \"ListOf_");
+        await Assert
+            .That(emit)
+            .Contains("typeof(global::System.Collections.Generic.List<global::Tests.MoneyDetailsDto>)");
         // User DTO keeps bare registration (no forced rename unless colliding with another DTO).
-        emit.Should().Contain("[JsonSerializable(typeof(global::Tests.ListMoneyDetailsDto))]");
-        emit.Should().Contain("[JsonSerializable(typeof(global::Tests.ListOrderDto))]");
+        await Assert.That(emit).Contains("[JsonSerializable(typeof(global::Tests.ListMoneyDetailsDto))]");
+        await Assert.That(emit).Contains("[JsonSerializable(typeof(global::Tests.ListOrderDto))]");
 
         // All TypeInfoPropertyName values must be unique.
         var names = ctx
             .Roots.Where(r => r.TypeInfoPropertyName is not null)
             .Select(r => r.TypeInfoPropertyName!)
             .ToList();
-        names.Should().OnlyHaveUniqueItems();
+        await Assert.That(names).HasDistinctItems();
     }
 
     [Test]
-    public void Generic_dto_inheritance_emits_OSJ0009()
+    public async Task Generic_dto_inheritance_emits_OSJ0009()
     {
         const string SOURCE = """
             using System;
@@ -442,35 +447,35 @@ public sealed class RootCollectorTests
         var result = JsonSerializableRootCollector.Collect(compilation);
 
         var osj0009 = result.Diagnostics.Where(d => d.Id == "OSJ0009").ToList();
-        osj0009.Should().NotBeEmpty();
-        osj0009.Should().Contain(d => d.Message.Contains("CS0102", StringComparison.Ordinal));
-        osj0009
-            .Should()
-            .Contain(d =>
+        await Assert.That(osj0009).IsNotEmpty();
+        await Assert.That(osj0009).Contains(d => d.Message.Contains("CS0102", StringComparison.Ordinal));
+        await Assert
+            .That(osj0009)
+            .Contains(d =>
                 d.Message.Contains("QueryGroupResultDto", StringComparison.Ordinal)
                 && d.Message.Contains("QuerySubGroupResultDto", StringComparison.Ordinal)
             );
 
         // Closed constructions still registered.
         var roots = result.Contexts[0].RootTypeDisplayNames;
-        roots.Should().Contain(r => r.Contains("QueryGroupResultDto") && r.Contains("CategoryFields"));
-        roots.Should().Contain(r => r.Contains("QuerySubGroupResultDto") && r.Contains("CategoryFields"));
+        await Assert.That(roots).Contains(r => r.Contains("QueryGroupResultDto") && r.Contains("CategoryFields"));
+        await Assert.That(roots).Contains(r => r.Contains("QuerySubGroupResultDto") && r.Contains("CategoryFields"));
     }
 
     [Test]
-    public void Emit_is_deterministic()
+    public async Task Emit_is_deterministic()
     {
         var compilation = CompilationHelper.Create(CONTEXT_AND_MODELS);
         var result = JsonSerializableRootCollector.Collect(compilation);
         var a = OpenJsonContextSourceEmitter.Emit(result.Contexts[0]);
         var b = OpenJsonContextSourceEmitter.Emit(result.Contexts[0]);
-        a.Should().Be(b);
-        a.Should().Contain("[JsonSerializable(typeof(");
-        a.Should().Contain("partial class TestJsonContext");
+        await Assert.That(a).IsEqualTo(b);
+        await Assert.That(a).Contains("[JsonSerializable(typeof(");
+        await Assert.That(a).Contains("partial class TestJsonContext");
     }
 
     [Test]
-    public void Non_partial_context_is_error()
+    public async Task Non_partial_context_is_error()
     {
         const string SOURCE = """
             using System.Text.Json.Serialization;
@@ -481,15 +486,14 @@ public sealed class RootCollectorTests
             """;
         var compilation = CompilationHelper.Create(SOURCE);
         var result = JsonSerializableRootCollector.Collect(compilation);
-        result.Contexts.Should().ContainSingle();
-        result
-            .Contexts[0]
-            .Diagnostics.Should()
-            .Contain(d => d.Id == "OSJ0003" && d.Severity == DiscoveryDiagnosticSeverity.Error);
+        await Assert.That(result.Contexts).HasSingleItem();
+        await Assert
+            .That(result.Contexts[0].Diagnostics)
+            .Contains(d => d.Id == "OSJ0003" && d.Severity == DiscoveryDiagnosticSeverity.Error);
     }
 
     [Test]
-    public void Empty_datacontracts_warns()
+    public async Task Empty_datacontracts_warns()
     {
         const string SOURCE = """
             using System.Text.Json.Serialization;
@@ -500,11 +504,11 @@ public sealed class RootCollectorTests
             """;
         var compilation = CompilationHelper.Create(SOURCE);
         var result = JsonSerializableRootCollector.Collect(compilation);
-        result.Diagnostics.Should().Contain(d => d.Id == "OSJ0002");
+        await Assert.That(result.Diagnostics).Contains(d => d.Id == "OSJ0002");
     }
 
     [Test]
-    public void Respects_IgnoreDataMember_and_JsonIgnore()
+    public async Task Respects_IgnoreDataMember_and_JsonIgnore()
     {
         const string SOURCE = """
             using System.Runtime.Serialization;
@@ -539,12 +543,12 @@ public sealed class RootCollectorTests
         var result = JsonSerializableRootCollector.Collect(compilation);
         var roots = result.Contexts[0].RootTypeDisplayNames;
         // Other is still a DataContract itself so it is included as a root; ignored members should not force extra collection roots only via walk — Other still discovered as DataContract type.
-        roots.Should().Contain(r => r.Contains("Node"));
-        roots.Should().Contain(r => r.Contains("Other"));
+        await Assert.That(roots).Contains(r => r.Contains("Node"));
+        await Assert.That(roots).Contains(r => r.Contains("Other"));
     }
 
     [Test]
-    public void ErrorType_immutable_collections_use_immutable_namespace()
+    public async Task ErrorType_immutable_collections_use_immutable_namespace()
     {
         const string SOURCE = """
             using System.Collections.Immutable;
@@ -568,22 +572,24 @@ public sealed class RootCollectorTests
             """;
 
         var compilation = CompilationHelper.Create(SOURCE);
-        compilation
-            .GetTypeByMetadataName("System.Collections.Immutable.ImmutableArray`1")
-            .Should()
-            .BeNull("the test compilation must leave ImmutableArray as ErrorType");
+        await Assert
+            .That(compilation.GetTypeByMetadataName("System.Collections.Immutable.ImmutableArray`1"))
+            .IsNull()
+            .Because("the test compilation must leave ImmutableArray as ErrorType");
         var result = JsonSerializableRootCollector.Collect(compilation);
         var names = result.Contexts[0].RootTypeDisplayNames;
-        names.Should().Contain(r => r.Contains("EnvelopeDto"));
-        names.Should().Contain(r => r.Contains("System.Collections.Immutable.ImmutableArray") && r.Contains("string"));
-        names
-            .Should()
-            .Contain(r => r.Contains("System.Collections.Immutable.ImmutableDictionary") && r.Contains("string"));
-        names.Should().NotContain(r => r.Contains("System.Collections.Generic.Immutable"));
+        await Assert.That(names).Contains(r => r.Contains("EnvelopeDto"));
+        await Assert
+            .That(names)
+            .Contains(r => r.Contains("System.Collections.Immutable.ImmutableArray") && r.Contains("string"));
+        await Assert
+            .That(names)
+            .Contains(r => r.Contains("System.Collections.Immutable.ImmutableDictionary") && r.Contains("string"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("System.Collections.Generic.Immutable"));
     }
 
     [Test]
-    public void SearchOption_enum_member_does_not_omit_the_datacontract()
+    public async Task SearchOption_enum_member_does_not_omit_the_datacontract()
     {
         const string SOURCE = """
             using System.IO;
@@ -605,11 +611,11 @@ public sealed class RootCollectorTests
 
         var compilation = CompilationHelper.Create(SOURCE);
         var names = JsonSerializableRootCollector.Collect(compilation).Contexts[0].RootTypeDisplayNames;
-        names.Should().Contain(r => r.Contains("FilterDto") && !r.Contains("List"));
+        await Assert.That(names).Contains(r => r.Contains("FilterDto") && !r.Contains("List"));
     }
 
     [Test]
-    public void Nested_non_datacontract_with_stream_omits_parent_root()
+    public async Task Nested_non_datacontract_with_stream_omits_parent_root()
     {
         const string SOURCE = """
             using System.IO;
@@ -643,14 +649,14 @@ public sealed class RootCollectorTests
 
         var compilation = CompilationHelper.Create(SOURCE);
         var names = JsonSerializableRootCollector.Collect(compilation).Contexts[0].RootTypeDisplayNames;
-        names.Should().Contain(r => r.Contains("OkDto"));
-        names.Should().NotContain(r => r.Contains("EnvelopeDto"));
-        names.Should().NotContain(r => r.Contains("Wrapper"));
-        names.Should().NotContain(r => r.Contains("Stream"));
+        await Assert.That(names).Contains(r => r.Contains("OkDto"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("EnvelopeDto"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("Wrapper"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("Stream"));
     }
 
     [Test]
-    public void Cyclic_datacontracts_with_stream_on_one_side_omit_both()
+    public async Task Cyclic_datacontracts_with_stream_on_one_side_omit_both()
     {
         const string SOURCE = """
             using System.IO;
@@ -689,14 +695,14 @@ public sealed class RootCollectorTests
 
         var compilation = CompilationHelper.Create(SOURCE);
         var names = JsonSerializableRootCollector.Collect(compilation).Contexts[0].RootTypeDisplayNames;
-        names.Should().Contain(r => r.Contains("OkDto"));
-        names.Should().NotContain(r => r.Contains("NodeA"));
-        names.Should().NotContain(r => r.Contains("NodeB"));
-        names.Should().NotContain(r => r.Contains("Stream"));
+        await Assert.That(names).Contains(r => r.Contains("OkDto"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("NodeA"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("NodeB"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("Stream"));
     }
 
     [Test]
-    public void Nested_poco_public_stream_field_does_not_omit_parent()
+    public async Task Nested_poco_public_stream_field_does_not_omit_parent()
     {
         const string SOURCE = """
             using System.IO;
@@ -723,12 +729,12 @@ public sealed class RootCollectorTests
 
         var compilation = CompilationHelper.Create(SOURCE);
         var names = JsonSerializableRootCollector.Collect(compilation).Contexts[0].RootTypeDisplayNames;
-        names.Should().Contain(r => r.Contains("EnvelopeDto"));
-        names.Should().NotContain(r => r.Contains("Stream"));
+        await Assert.That(names).Contains(r => r.Contains("EnvelopeDto"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("Stream"));
     }
 
     [Test]
-    public void Application_type_named_Stream_does_not_omit_parent()
+    public async Task Application_type_named_Stream_does_not_omit_parent()
     {
         const string SOURCE = """
             using System.Runtime.Serialization;
@@ -754,7 +760,7 @@ public sealed class RootCollectorTests
 
         var compilation = CompilationHelper.Create(SOURCE);
         var names = JsonSerializableRootCollector.Collect(compilation).Contexts[0].RootTypeDisplayNames;
-        names.Should().Contain(r => r.Contains("EnvelopeDto"));
-        names.Should().Contain(r => r.Contains("Tests.Stream"));
+        await Assert.That(names).Contains(r => r.Contains("EnvelopeDto"));
+        await Assert.That(names).Contains(r => r.Contains("Tests.Stream"));
     }
 }
