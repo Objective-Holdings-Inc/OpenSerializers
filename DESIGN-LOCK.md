@@ -1,7 +1,7 @@
 ---
 lockVersion: 1
 date: 2026-12-04
-owner: James Hancock
+owner: the owner
 built: false
 ---
 

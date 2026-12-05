@@ -445,7 +445,7 @@ dotnet_diagnostic.CA1715.severity = none
 # CA1716: Identifiers should not match keywords
 dotnet_diagnostic.CA1716.severity = none
 
-# CA1848: Use LoggerMessage source generators (fulcrum-source-generated-logging)
+# CA1848: Use LoggerMessage source generators (see section 12 of the coding-standards skill)
 dotnet_diagnostic.CA1848.severity = warning
 
 # CA1860: Use Count
