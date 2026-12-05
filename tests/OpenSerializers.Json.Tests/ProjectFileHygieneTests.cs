@@ -13,7 +13,7 @@ public sealed partial class ProjectFileHygieneTests
 
     private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", "node_modules"];
 
-    [Fact]
+    [Test]
     public void NoProjectFileHoldsAnAbsolutePath()
     {
         var root = FindRepoRoot();
@@ -33,16 +33,16 @@ public sealed partial class ProjectFileHygieneTests
         offenders.Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData("<A Include=\"/home/someone/Repos/x/x.csproj\" />", true)]
-    [InlineData("<A Include=\"/Users/someone/x/x.csproj\" />", true)]
-    [InlineData("<A Include=\"C:\\work\\x.csproj\" />", true)]
-    [InlineData("<A Include=\"D:/work/x.csproj\" />", true)]
-    [InlineData("<A Include=\"~/work/x.csproj\" />", true)]
-    [InlineData("<A Include=\"../.t3/worktrees/id/x.csproj\" />", true)]
-    [InlineData("<A Include=\"$(SomeRoot)/src/x.csproj\" />", false)]
-    [InlineData("<A Include=\"../../src/x/x.csproj\" />", false)]
-    [InlineData("<A Include=\"https://example.org/x\" />", false)]
+    [Test]
+    [Arguments("<A Include=\"/home/someone/Repos/x/x.csproj\" />", true)]
+    [Arguments("<A Include=\"/Users/someone/x/x.csproj\" />", true)]
+    [Arguments("<A Include=\"C:\\work\\x.csproj\" />", true)]
+    [Arguments("<A Include=\"D:/work/x.csproj\" />", true)]
+    [Arguments("<A Include=\"~/work/x.csproj\" />", true)]
+    [Arguments("<A Include=\"../.t3/worktrees/id/x.csproj\" />", true)]
+    [Arguments("<A Include=\"$(SomeRoot)/src/x.csproj\" />", false)]
+    [Arguments("<A Include=\"../../src/x/x.csproj\" />", false)]
+    [Arguments("<A Include=\"https://example.org/x\" />", false)]
     public void TheAbsolutePathPatternRecognisesUserPathsAndNothingElse(string line, bool expected) =>
         AbsolutePath().IsMatch(line).Should().Be(expected);
 

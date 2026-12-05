@@ -1,11 +1,12 @@
 using OpenSerializers.Json.Discovery;
 using OpenSerializers.Json.Tests.Infrastructure;
+using VerifyTUnit;
 
 namespace OpenSerializers.Json.Tests.Discovery;
 
 public sealed class EmitterSnapshotTests
 {
-    [Fact]
+    [Test]
     public Task KitchenSink_emit_snapshot()
     {
         const string SOURCE = """
@@ -41,6 +42,6 @@ public sealed class EmitterSnapshotTests
         var compilation = CompilationHelper.Create(SOURCE);
         var result = JsonSerializableRootCollector.Collect(compilation);
         var emit = OpenJsonContextSourceEmitter.Emit(result.Contexts[0]);
-        return Verify(emit);
+        return Verifier.Verify(emit);
     }
 }

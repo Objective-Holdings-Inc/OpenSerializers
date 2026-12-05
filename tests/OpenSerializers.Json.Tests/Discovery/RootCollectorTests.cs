@@ -68,7 +68,7 @@ public sealed class RootCollectorTests
         public partial class TestJsonContext : JsonSerializerContext;
         """;
 
-    [Fact]
+    [Test]
     public void Discovers_nested_graph_and_collection_roots()
     {
         var compilation = CompilationHelper.Create(CONTEXT_AND_MODELS);
@@ -100,7 +100,7 @@ public sealed class RootCollectorTests
             );
     }
 
-    [Fact]
+    [Test]
     public void Discovers_list_members_from_global_usings_without_file_using()
     {
         const string GLOBAL_USINGS = "global using System.Collections.Generic;";
@@ -139,7 +139,7 @@ public sealed class RootCollectorTests
         roots.Should().Contain(r => r.Contains("IReadOnlyList") && r.Contains("string"));
     }
 
-    [Fact]
+    [Test]
     public void Skips_JsonElement_DataMember_and_does_not_emit_JsonValueKind()
     {
         const string SOURCE = """
@@ -177,7 +177,7 @@ public sealed class RootCollectorTests
         names.Should().NotContain(r => r.Contains("JsonNode"));
     }
 
-    [Fact]
+    [Test]
     public void Skips_IFormFile_DataContract_as_json_root()
     {
         const string SOURCE = """
@@ -235,19 +235,19 @@ public sealed class RootCollectorTests
         names.Should().NotContain(r => r.Contains("Stream"));
     }
 
-    [Fact]
+    [Test]
     public void Skips_open_generic_datacontract_with_summary_warning_by_default()
     {
         var compilation = CompilationHelper.Create(CONTEXT_AND_MODELS);
         var result = JsonSerializableRootCollector.Collect(compilation);
-        var msj0004 = result.Diagnostics.Where(d => d.Id == "OSJ0004").ToList();
-        msj0004.Should().ContainSingle();
-        msj0004[0].Message.Should().Contain("Skipped");
-        msj0004[0].Message.Should().Contain("open generic");
+        var osj0004 = result.Diagnostics.Where(d => d.Id == "OSJ0004").ToList();
+        osj0004.Should().ContainSingle();
+        osj0004[0].Message.Should().Contain("Skipped");
+        osj0004[0].Message.Should().Contain("open generic");
         result.Contexts[0].RootTypeDisplayNames.Should().NotContain(r => r.Contains("WrapperDto<T>"));
     }
 
-    [Fact]
+    [Test]
     public void Open_generic_warning_mode_all_emits_per_type()
     {
         const string SOURCE = """
@@ -281,8 +281,8 @@ public sealed class RootCollectorTests
         openGeneric.Should().OnlyContain(d => d.Message.Contains("was skipped"));
     }
 
-    [Fact]
-    public void Abstract_open_generic_datacontract_does_not_warn()
+    [Test]
+    public void Abstract_open_generic_datacontract_warns_osj0004_and_closed_derived_type_stays_a_root()
     {
         const string SOURCE = """
             using System;
@@ -305,12 +305,18 @@ public sealed class RootCollectorTests
             public partial class Ctx : JsonSerializerContext;
             """;
         var compilation = CompilationHelper.Create(SOURCE);
-        var result = JsonSerializableRootCollector.Collect(compilation);
-        result.Diagnostics.Should().NotContain(d => d.Id == "OSJ0004");
+        var result = JsonSerializableRootCollector.Collect(
+            compilation,
+            new DiscoveryOptions { OpenGenericWarningMode = OpenGenericWarningMode.All }
+        );
+        var osj0004 = result.Diagnostics.Where(d => d.Id == "OSJ0004").ToList();
+        osj0004.Should().ContainSingle();
+        osj0004[0].Message.Should().Contain("AbstractOpenGenericDto<TFields>");
         result.Contexts[0].RootTypeDisplayNames.Should().Contain(r => r.Contains("ClosedRequest"));
+        result.Contexts[0].RootTypeDisplayNames.Should().NotContain(r => r.Contains("AbstractOpenGenericDto"));
     }
 
-    [Fact]
+    [Test]
     public void Open_generic_warning_mode_none_is_silent()
     {
         var compilation = CompilationHelper.Create(CONTEXT_AND_MODELS);
@@ -321,7 +327,7 @@ public sealed class RootCollectorTests
         result.Diagnostics.Should().NotContain(d => d.Id == "OSJ0004");
     }
 
-    [Fact]
+    [Test]
     public void List_dto_name_gets_mangled_list_roots_without_short_name_collision()
     {
         const string SOURCE = """
@@ -389,7 +395,7 @@ public sealed class RootCollectorTests
         names.Should().OnlyHaveUniqueItems();
     }
 
-    [Fact]
+    [Test]
     public void Generic_dto_inheritance_emits_OSJ0009()
     {
         const string SOURCE = """
@@ -435,10 +441,10 @@ public sealed class RootCollectorTests
         var compilation = CompilationHelper.Create(SOURCE);
         var result = JsonSerializableRootCollector.Collect(compilation);
 
-        var msj0009 = result.Diagnostics.Where(d => d.Id == "OSJ0009").ToList();
-        msj0009.Should().NotBeEmpty();
-        msj0009.Should().Contain(d => d.Message.Contains("CS0102", StringComparison.Ordinal));
-        msj0009
+        var osj0009 = result.Diagnostics.Where(d => d.Id == "OSJ0009").ToList();
+        osj0009.Should().NotBeEmpty();
+        osj0009.Should().Contain(d => d.Message.Contains("CS0102", StringComparison.Ordinal));
+        osj0009
             .Should()
             .Contain(d =>
                 d.Message.Contains("QueryGroupResultDto", StringComparison.Ordinal)
@@ -451,7 +457,7 @@ public sealed class RootCollectorTests
         roots.Should().Contain(r => r.Contains("QuerySubGroupResultDto") && r.Contains("CategoryFields"));
     }
 
-    [Fact]
+    [Test]
     public void Emit_is_deterministic()
     {
         var compilation = CompilationHelper.Create(CONTEXT_AND_MODELS);
@@ -463,7 +469,7 @@ public sealed class RootCollectorTests
         a.Should().Contain("partial class TestJsonContext");
     }
 
-    [Fact]
+    [Test]
     public void Non_partial_context_is_error()
     {
         const string SOURCE = """
@@ -482,7 +488,7 @@ public sealed class RootCollectorTests
             .Contain(d => d.Id == "OSJ0003" && d.Severity == DiscoveryDiagnosticSeverity.Error);
     }
 
-    [Fact]
+    [Test]
     public void Empty_datacontracts_warns()
     {
         const string SOURCE = """
@@ -497,7 +503,7 @@ public sealed class RootCollectorTests
         result.Diagnostics.Should().Contain(d => d.Id == "OSJ0002");
     }
 
-    [Fact]
+    [Test]
     public void Respects_IgnoreDataMember_and_JsonIgnore()
     {
         const string SOURCE = """
@@ -537,7 +543,7 @@ public sealed class RootCollectorTests
         roots.Should().Contain(r => r.Contains("Other"));
     }
 
-    [Fact]
+    [Test]
     public void ErrorType_immutable_collections_use_immutable_namespace()
     {
         const string SOURCE = """
@@ -576,7 +582,7 @@ public sealed class RootCollectorTests
         names.Should().NotContain(r => r.Contains("System.Collections.Generic.Immutable"));
     }
 
-    [Fact]
+    [Test]
     public void SearchOption_enum_member_does_not_omit_the_datacontract()
     {
         const string SOURCE = """
@@ -602,7 +608,7 @@ public sealed class RootCollectorTests
         names.Should().Contain(r => r.Contains("FilterDto") && !r.Contains("List"));
     }
 
-    [Fact]
+    [Test]
     public void Nested_non_datacontract_with_stream_omits_parent_root()
     {
         const string SOURCE = """
@@ -643,7 +649,7 @@ public sealed class RootCollectorTests
         names.Should().NotContain(r => r.Contains("Stream"));
     }
 
-    [Fact]
+    [Test]
     public void Cyclic_datacontracts_with_stream_on_one_side_omit_both()
     {
         const string SOURCE = """
@@ -689,7 +695,7 @@ public sealed class RootCollectorTests
         names.Should().NotContain(r => r.Contains("Stream"));
     }
 
-    [Fact]
+    [Test]
     public void Nested_poco_public_stream_field_does_not_omit_parent()
     {
         const string SOURCE = """
@@ -721,7 +727,7 @@ public sealed class RootCollectorTests
         names.Should().NotContain(r => r.Contains("Stream"));
     }
 
-    [Fact]
+    [Test]
     public void Application_type_named_Stream_does_not_omit_parent()
     {
         const string SOURCE = """

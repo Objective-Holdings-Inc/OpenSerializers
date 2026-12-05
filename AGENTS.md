@@ -48,8 +48,8 @@ first.
    ordering, `\n` line endings, invariant culture, no clock, no machine path.
 5. **Conflicts and skips are diagnostics.** A type that cannot be a JSON root gets a diagnostic
    with an `OSJ` id (listed in `AnalyzerReleases.*.md` once that file exists). Silent skips of
-   concrete public open generics are a defect. Abstract open generic DataContracts are skipped
-   as roots by design; that behaviour is recorded, not hidden.
+   open generics, abstract or concrete, are a defect: each skipped open generic DataContract
+   reports OSJ0004 (summary by default).
 6. **Anti-slop.** No filler layers, no helper whose only job is to forward a call with the same
    signature, no speculative abstraction. Put `[EnumeratorCancellation]` on the public iterator.
 7. **Anti-complexity.** The smallest change that matches the existing pattern. Prefer deleting
@@ -72,6 +72,16 @@ first.
     the first commit. No personal address appears in a commit or a file.
 14. **No secrets** in the repository, ever. Registry keys live in repository secrets that the
     owner adds; agents never create registry accounts or keys.
+
+## Observability: no OpenTelemetry (recorded exception, #9)
+
+This repository ships no runtime host. The task and the discovery library run inside the build;
+the one runtime package (`OpenSerializers.Json`) holds an attribute and a `JsonSerializerOptions`
+helper and runs inside the consumer's serializer, which this package does not own. There is
+nothing here to trace or measure, so the OpenTelemetry section of the owner's standards does not
+apply and no OpenTelemetry package is referenced. Build-time progress and failures are MSBuild
+messages and `OSJ` diagnostics. If a host ever consumes this code at runtime, add tracing in the
+same change that adds that host.
 
 ## Commands
 

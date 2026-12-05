@@ -17,7 +17,7 @@ A consuming project:
    writes `*.OpenJson.g.cs`, and STJ source-gen runs in the same build.
 
 Limits carried from the source package: open generics are skipped as roots
-(abstract ones without OSJ0004; concrete ones warn), no polymorphism, one
+(abstract or not, each skip is reported as OSJ0004), no polymorphism, one
 context per project, `DataMember.Name` is not mapped onto `[JsonPropertyName]`.
 
 ## OpenEndpoints
@@ -66,9 +66,9 @@ Requirements:
   `DiscoveredContext` it constructs (namespace, type name, accessibility chosen
   by OpenEndpoints).
 - Fail the build with an `OSJ` diagnostic for a root that cannot be a JSON
-  type; do not skip silently. Abstract open generics remain skipped as roots
-  (see the tracking issue); that interaction with endpoint generic DTOs is an
-  open question below.
+  type; do not skip silently. Abstract open generics are skipped as roots and
+  reported as OSJ0004 like any other open generic; an abstract open generic
+  passed as an explicit root must fail the same way (open question 4).
 - One generated context per compilation is enough until OpenEndpoints says
   otherwise. The context type name is OpenEndpoints' choice (DESIGN-LOCK D4
   guard `CollectAcceptsExplicitRootTypes` is the test this API must satisfy).
@@ -122,10 +122,11 @@ call the explicit-root API above.
    `Emit`?
 3. Catalog reader: is the catalog JSON a DataContract graph, and should it
    live on this STJ path indefinitely?
-4. Abstract open generic DataContracts stay silent skips (source 1.0.4
-   behaviour, test `Abstract_open_generic_datacontract_does_not_warn`).
-   Should a later explicit-root API warn when an endpoint root is that
-   shape, since D10 forbids silent skips of types the graph actually uses?
+4. Abstract open generic DataContracts now report OSJ0004 like every other
+   open generic (test
+   `Abstract_open_generic_datacontract_warns_osj0004_and_closed_derived_type_stays_a_root`).
+   Should the explicit-root API fail, not only warn, when an endpoint root is
+   that shape, since D10 forbids silent skips of types the graph actually uses?
 5. `AddOpenJsonContext` stays reflection-based (AOT A1). Keep it as a
    convenience for non-AOT hosts, or remove it once every consumer inserts
    the context instance?

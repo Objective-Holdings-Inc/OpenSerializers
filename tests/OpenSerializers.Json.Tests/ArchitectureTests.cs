@@ -6,7 +6,7 @@ namespace OpenSerializers.Json.Tests;
 
 public sealed class ArchitectureTests
 {
-    [Fact]
+    [Test]
     public void NoReferenceToAnyProductProject()
     {
         foreach (
@@ -33,7 +33,7 @@ public sealed class ArchitectureTests
         }
     }
 
-    [Fact]
+    [Test]
     public void JsonPackageDoesNotReferenceOpenTransportSerialization()
     {
         var names = typeof(OpenJsonSerializerContextAttribute)

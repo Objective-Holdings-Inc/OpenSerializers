@@ -19,7 +19,7 @@ properties; they are not byte-identical.
 | `Directory.Packages.props` | `Directory.Packages.props` |
 | `NuGet.Config` | `NuGet.Config` |
 | `MinimalSerializers.slnx` | `MinimalSerializers.slnx` |
-| `coverage.runsettings` | `coverage.runsettings` |
+| `coverage.runsettings` | dropped: it configured `coverlet.collector`, removed with xunit (TUnit runs on Microsoft.Testing.Platform) |
 | `.csharpierignore` | `.csharpierignore` |
 | `RELEASE_NOTES.md` | `RELEASE_NOTES.md` |
 
@@ -84,6 +84,8 @@ the S2 names plus XML docs, null guards, comparison operators on `DiscoveredRoot
 `OSJ0001`–`OSJ0009` are MSBuild/task diagnostics, not Roslyn analyzer diagnostics, so
 this repository has no `AnalyzerReleases.*.md`.
 
-Abstract open generic `[DataContract]` types stay skipped as roots without OSJ0004
-(source 1.0.4, test `Abstract_open_generic_datacontract_does_not_warn`). That is
-recorded, not changed.
+Behaviour change from the source package (issue #5): abstract open generic `[DataContract]`
+types are still skipped as roots, but now report OSJ0004 like concrete open generics. Source
+1.0.4 skipped them silently (test `Abstract_open_generic_datacontract_does_not_warn`); that test
+is replaced by `Abstract_open_generic_datacontract_warns_osj0004_and_closed_derived_type_stays_a_root`.
+`OpenJsonWarnOpenGenerics=none` silences OSJ0004 for both.

@@ -9,7 +9,7 @@ namespace OpenSerializers.Json.Tests.Runtime;
 
 public sealed class OptionsExtensionsTests
 {
-    [Fact]
+    [Test]
     [UnconditionalSuppressMessage(
         "Trimming",
         "IL2026",

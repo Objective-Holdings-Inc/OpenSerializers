@@ -389,12 +389,8 @@ public static class JsonSerializableRootCollector
 
             if (IsOpenGeneric(type))
             {
-                // Abstract open generics are intentional bases. Still skip them as roots;
-                // do not warn. Concrete open generics still warn.
-                if (!type.IsAbstract)
-                {
-                    openGenericSkips.Add(type.ToDisplayString());
-                }
+                // An open generic cannot be a JSON root, abstract or not: skipping it is always reported.
+                openGenericSkips.Add(type.ToDisplayString());
                 // Surface the STJ CS0102 footgun on the open definition as well as closed uses.
                 DiagnoseGenericDtoInheritance(type, dataContractAttr, diagnostics, genericInheritanceWarned);
                 continue;

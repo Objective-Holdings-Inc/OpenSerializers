@@ -27,7 +27,7 @@ OpenSerializers exists for the STJ path (REST/OpenAPI JSON and other hosts that 
 | `src/OpenSerializers.Json` | runtime attribute, options helper, pack host, `buildTransitive` targets |
 | `src/OpenSerializers.Json.Discovery` | DataContract graph walk and root emitter |
 | `src/OpenSerializers.Json.Tasks` | MSBuild task that runs before `CoreCompile` |
-| `tests/`, `benchmarks/`, `samples/` | xUnit tests, BenchmarkDotNet, sample contracts and host |
+| `tests/`, `benchmarks/`, `samples/` | TUnit tests, BenchmarkDotNet, sample contracts and host |
 | `docs/` | design notes, ADRs, provenance, AOT baseline, integration notes |
 | `DESIGN-LOCK.md` | decisions that change only with the owner's say-so |
 

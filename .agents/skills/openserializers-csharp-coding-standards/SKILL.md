@@ -6,7 +6,7 @@ invocable: false
 
 # OpenSerializers C# Coding Standards
 
-Provenance: copied on 2026-12-04 from the owner's internal C# coding standards (a private reference) and adapted to this repository. Naming §0 is binding here. Rules that only made sense for the owner's other applications (their database, their hub framework, their test framework, their tooling) are not part of this copy; this repository is a build-time generator (an MSBuild task and a discovery library) plus the small AOT-compatible runtime package `OpenSerializers.Json`, tested with xunit and FluentAssertions.
+Provenance: copied on 2026-12-04 from the owner's internal C# coding standards (a private reference) and adapted to this repository. Naming §0 is binding here. Rules that only made sense for the owner's other applications (their database, their hub framework, their test framework, their tooling) are not part of this copy; this repository is a build-time generator (an MSBuild task and a discovery library) plus the small AOT-compatible runtime package `OpenSerializers.Json`, tested with TUnit and FluentAssertions.
 
 This skill merges the general modern C# practices with the owner's rules for var usage, collection expressions, analyzer hygiene, token handling in async code, csharpier and builds.
 
@@ -68,7 +68,7 @@ If you are unsure, open `.editorconfig` § ".NET Naming Rules" — do not invent
 - An async public method takes `CancellationToken cancellationToken = default` as its **last** parameter (CA1068) and forwards it to every awaited call that accepts one: `await FooAsync(..., cancellationToken);` (eliminates CA2016).
 - Link tokens for timeouts when needed.
 - When forwarding a token to a call that has optional parameters in the middle, use the named argument `..., cancellationToken: cancellationToken` to avoid CS1503 or a wrong overload.
-- No code in this repository uses a `CancellationToken` today; the rule applies to async API when it is added. Tests are written with xunit 2.9.3 (v2), which gives a test method no token: do not invent one.
+- No code in this repository uses a `CancellationToken` today; the rule applies to async API when it is added. Tests are written with TUnit; a test method that needs a token declares a trailing `CancellationToken` parameter, which TUnit supplies: do not create a token source.
 
 ### 4. Zero warnings on your delta — ZERO TOLERANCE (do not leave a mess)
 
@@ -110,7 +110,7 @@ If you are unsure, open `.editorconfig` § ".NET Naming Rules" — do not invent
 ### 8. Test method hygiene
 
 - Test methods should avoid direct mutation of instance fields; prefer setup helpers or locals.
-- Tests use xunit (`[Fact]`, `[Theory]`) with FluentAssertions. Do not assert on a constant (`true.Should().BeTrue()`); use meaningful conditions.
+- Tests use TUnit (`[Test]`, `[Arguments]`) with FluentAssertions. Do not assert on a constant (`true.Should().BeTrue()`); use meaningful conditions.
 - For byte[]/collections: compare contents (`Should().Equal(...)`, `Should().BeEquivalentTo(...)`), not references.
 - For private setup methods with unused params, remove the param from signature and update call sites, or use the value.
 - Fix braces and expression bodies in test code first.

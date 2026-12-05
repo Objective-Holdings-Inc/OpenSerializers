@@ -10,7 +10,7 @@
 - **Open generic**: a type that still has unbound type parameters. It cannot be a JSON root.
   Closed instantiations found on members are registered.
 - **Abstract open generic**: an abstract `[DataContract]` with unbound type parameters, used as
-  a base so closed derived types can be roots. Skipped as a root; not a warning by default.
+  a base so closed derived types can be roots. Skipped as a root and reported as OSJ0004 like any open generic.
 - **Task**: the MSBuild task that runs before `CoreCompile` and writes `*.OpenJson.g.cs`.
 - **STJ path**: System.Text.Json source generation. This repository. REST/OpenAPI JSON and
   other hosts that still need a `JsonSerializerContext`.

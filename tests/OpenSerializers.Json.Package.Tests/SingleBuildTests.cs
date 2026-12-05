@@ -1,7 +1,8 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Text;
+using System.Xml.Linq;
 using FluentAssertions;
-using Xunit;
 
 namespace OpenSerializers.Json.Package.Tests;
 
@@ -9,14 +10,15 @@ namespace OpenSerializers.Json.Package.Tests;
 /// Package acceptance: one shared pack per class (not per test) and sequential
 /// execution so concurrent packs cannot lock Tasks/bin outputs on CI.
 /// </summary>
-[Collection(nameof(PackageAcceptanceCollection))]
+[ClassDataSource<PackageFeedFixture>(Shared = SharedType.PerTestSession)]
+[NotInParallel]
 public sealed class SingleBuildTests
 {
     private readonly PackageFeedFixture _feed;
 
     public SingleBuildTests(PackageFeedFixture feed) => _feed = feed;
 
-    [Fact]
+    [Test]
     public void Pack_consume_and_single_build_includes_datacontract_roots()
     {
         var consumer = _feed.CreateConsumer("Consumer");
@@ -89,7 +91,7 @@ public sealed class SingleBuildTests
         File.ReadAllText(generated2.Single()).Should().Contain("BarDto");
     }
 
-    [Fact]
+    [Test]
     public void ListStarDto_with_EmitList_builds_without_SYSLIB1031()
     {
         var consumer = _feed.CreateConsumer("ConsumerList");
@@ -162,7 +164,7 @@ public sealed class SingleBuildTests
         _feed.Dotnet(consumer, "run --no-build --nologo").ExitCode.Should().Be(0);
     }
 
-    [Fact]
+    [Test]
     public void ImplicitUsings_discovers_IReadOnlyList_members_without_file_using()
     {
         var consumer = _feed.CreateConsumer("ConsumerImplicitUsings");
@@ -223,7 +225,7 @@ public sealed class SingleBuildTests
         _feed.Dotnet(consumer, "run --no-build --nologo").ExitCode.Should().Be(0);
     }
 
-    [Fact]
+    [Test]
     public void Generic_dto_inheritance_emits_OSJ0009_and_does_not_fail_discovery()
     {
         var consumer = _feed.CreateConsumer("ConsumerGeneric");
@@ -292,7 +294,7 @@ public sealed class SingleBuildTests
         text.Should().Contain("HolderDto");
     }
 
-    [Fact]
+    [Test]
     public void Stamp_without_generated_sources_incremental_build_regenerates()
     {
         var consumer = _feed.CreateConsumer("ConsumerStampSkip");
@@ -355,7 +357,7 @@ public sealed class SingleBuildTests
             .Contain("FooDto");
     }
 
-    [Fact]
+    [Test]
     public void Second_build_skips_generation_and_CoreCompile()
     {
         var consumer = _feed.CreateConsumer("ConsumerIncremental");
@@ -434,7 +436,7 @@ public sealed class SingleBuildTests
         afterTouch.Output.Should().NotContain(SKIP_GENERATE, because: afterTouch.Output);
     }
 
-    [Fact]
+    [Test]
     public void Removing_a_compile_item_reruns_generation()
     {
         var consumer = _feed.CreateConsumer("ConsumerRemoveDto");
@@ -506,7 +508,7 @@ public sealed class SingleBuildTests
             .NotContain("BarDto");
     }
 
-    [Fact]
+    [Test]
     public void Changing_emit_option_reruns_generation()
     {
         var consumer = _feed.CreateConsumer("ConsumerEmitOption");
@@ -544,7 +546,7 @@ public sealed class SingleBuildTests
         afterOption.Output.Should().NotContain(SKIP_GENERATE, because: afterOption.Output);
     }
 
-    [Fact]
+    [Test]
     public void Transitive_dependent_without_context_skips_generation_on_second_build()
     {
         var root = _feed.CreateConsumer("ConsumerGraph");
@@ -670,6 +672,22 @@ public sealed class SingleBuildTests
         File.GetLastWriteTimeUtc(appDll).Should().Be(appDllTime);
     }
 
+    [Test]
+    public void Packed_release_notes_open_with_this_version_and_keep_the_source_history_as_provenance()
+    {
+        var nupkg = Path.Combine(_feed.Feed, $"OpenSerializers.Json.{_feed.PackageVersion}.nupkg");
+        using var archive = ZipFile.OpenRead(nupkg);
+        using var nuspecStream = archive.GetEntry("OpenSerializers.Json.nuspec")!.Open();
+        var nuspec = XDocument.Load(nuspecStream);
+        var notes = nuspec.Descendants().Single(e => e.Name.LocalName == "releaseNotes").Value.Replace("\r\n", "\n");
+
+        notes.Should().StartWith($"# Release Notes\n\n## {_feed.BaseVersion}\n");
+        var provenance = notes.IndexOf("\n## Provenance", StringComparison.Ordinal);
+        provenance.Should().BeGreaterThan(0, "the 1.0.x history is kept, labelled as provenance");
+        notes[..provenance].Should().NotContain("Initial release");
+        notes[provenance..].Should().Contain("Initial release of OpenSerializers.Json");
+    }
+
     private static void WriteModelsAndProgram(string consumer, string models, string program)
     {
         File.WriteAllText(Path.Combine(consumer, "Models.cs"), models);
@@ -677,24 +695,24 @@ public sealed class SingleBuildTests
     }
 }
 
-[CollectionDefinition(nameof(PackageAcceptanceCollection), DisableParallelization = true)]
-public sealed class PackageAcceptanceCollection : ICollectionFixture<PackageFeedFixture>;
-
 /// <summary>
 /// Packs OpenSerializers.Json once and reuses the local feed for all package tests.
 /// </summary>
 public sealed class PackageFeedFixture : IDisposable
 {
+    private readonly RunFolder _run;
+
     public PackageFeedFixture()
     {
         RepoRoot = FindRepoRoot();
-        Artifacts = Path.Combine(Path.GetTempPath(), "openjson-pkg-tests", Guid.NewGuid().ToString("N"));
+        _run = new RunFolder(RepoRoot);
+        Artifacts = _run.Path;
         Feed = Path.Combine(Artifacts, "feed");
         Directory.CreateDirectory(Feed);
 
-        var baseVersion = ReadPackageVersion(RepoRoot);
+        BaseVersion = ReadPackageVersion(RepoRoot);
         // Unique SemVer 2.0 prerelease: numeric identifiers cannot have leading zeros.
-        PackageVersion = baseVersion + "-pkg.a" + Guid.NewGuid().ToString("N")[..8];
+        PackageVersion = BaseVersion + "-pkg.a" + Guid.NewGuid().ToString("N")[..8];
 
         // Single pack for the whole class. Sequential, and skip rebuild when CI already built Tasks.
         var jsonCsproj = Path.Combine(RepoRoot, "src/OpenSerializers.Json/OpenSerializers.Json.csproj");
@@ -716,6 +734,7 @@ public sealed class PackageFeedFixture : IDisposable
     public string RepoRoot { get; }
     public string Artifacts { get; }
     public string Feed { get; }
+    public string BaseVersion { get; }
     public string PackageVersion { get; }
 
     public string CreateConsumer(string name)
@@ -729,12 +748,24 @@ public sealed class PackageFeedFixture : IDisposable
             $$"""
             <Project>
               <PropertyGroup>
-                <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
                 <RestorePackagesPath>{{Path.Combine(consumer, "packages")}}</RestorePackagesPath>
               </PropertyGroup>
             </Project>
             """
         );
+        // The consumer lives below the repository's artifacts folder: its own files stop the repository's central
+        // package versions and editorconfig from applying to it.
+        File.WriteAllText(
+            Path.Combine(consumer, "Directory.Packages.props"),
+            """
+            <Project>
+              <PropertyGroup>
+                <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+              </PropertyGroup>
+            </Project>
+            """
+        );
+        File.WriteAllText(Path.Combine(consumer, ".editorconfig"), "root = true\n");
         File.WriteAllText(
             Path.Combine(consumer, "NuGet.Config"),
             $"""
@@ -769,20 +800,7 @@ public sealed class PackageFeedFixture : IDisposable
 
     public (int ExitCode, string Output) Dotnet(string cwd, string args) => Run(cwd, "dotnet", args);
 
-    public void Dispose()
-    {
-        try
-        {
-            if (Directory.Exists(Artifacts))
-            {
-                Directory.Delete(Artifacts, recursive: true);
-            }
-        }
-        catch
-        {
-            // best-effort temp cleanup
-        }
-    }
+    public void Dispose() => _run.Dispose();
 
     private static string ReadPackageVersion(string repoRoot)
     {
@@ -801,7 +819,7 @@ public sealed class PackageFeedFixture : IDisposable
         return version;
     }
 
-    private static string FindRepoRoot()
+    internal static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
@@ -837,9 +855,9 @@ public sealed class PackageFeedFixture : IDisposable
             {
                 p.Kill(entireProcessTree: true);
             }
-            catch
+            catch (InvalidOperationException)
             {
-                // ignore
+                // The process exited between the timeout and the kill; the timeout below still reports it.
             }
 
             throw new TimeoutException($"dotnet {args} exceeded 4 minutes in {cwd}");

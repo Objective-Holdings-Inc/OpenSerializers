@@ -5,6 +5,24 @@ of the conversion.
 
 ## Unreleased
 
+### Changed (first surface)
+
+- Tests migrated from xunit to TUnit 1.76.45 on Microsoft.Testing.Platform (`global.json` selects
+  the runner). `Verify.Xunit` became `Verify.TUnit`; `xunit`, `xunit.runner.visualstudio`,
+  `Microsoft.NET.Test.Sdk`, `coverlet.collector` and the unused
+  `Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing.XUnit` are gone from the central package
+  versions, and `coverage.runsettings` with them (#8).
+- Package tests write below the git-ignored `artifacts/package-tests/<guid>` of the repository, not
+  the system temp folder, and cleanup no longer swallows exceptions: only `IOException` and
+  `UnauthorizedAccessException` are logged, everything else escapes; the timeout kill ignores only
+  `InvalidOperationException` (#12, #13).
+- Test locals `msj0004` and `msj0009` renamed to `osj0004` and `osj0009` (#14).
+- Recorded in `AGENTS.md` that this repository has no runtime to instrument and so no
+  OpenTelemetry (#9).
+- Abstract open generic DataContracts now report OSJ0004 when skipped as roots, like concrete
+  open generics (summary by default, `OpenJsonWarnOpenGenerics=none` silences). Closed derived
+  types stay roots. This reverses the source 1.0.4 silent skip (#5).
+
 ### Added
 
 - Repository skeleton: contract, design lock, CI and release workflows (Actions paused), review
@@ -30,8 +48,8 @@ of the conversion.
   `AddOpenJsonContext` is annotated `RequiresUnreferencedCode` /
   `RequiresDynamicCode` (see `docs/aot-baseline.md` A1).
 - Architecture guards D1 and D5.
-- Abstract open generic DataContracts remain skipped without OSJ0004 (source 1.0.4);
-  tracked as an issue, not a behaviour change.
+- Abstract open generic DataContracts remain skipped as roots (S3 kept source 1.0.4 behaviour,
+  no OSJ0004); see the first-surface entry below for the change (#5).
 
 ### Added (S3)
 
