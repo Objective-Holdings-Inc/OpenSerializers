@@ -1,6 +1,6 @@
 ---
-lockVersion: 1
-date: 2026-12-04
+lockVersion: 2
+date: 2026-12-06
 owner: the owner
 built: false
 ---
@@ -31,7 +31,7 @@ exactly that name.
 
 - Decision: MIT licence; the repository stays private and nothing is published until the owner
   says so.
-- Owner words: "licence MIT for all of these repos"; "Your repo stays PRIVATE until James says
+- Owner words: "licence MIT for all of these repos"; "Your repo stays PRIVATE until [the owner] says
   public" (relayed, 2026-11-30 and 2026-12-01)
 - Date: 2026-11-30
 - Ports: none
@@ -105,3 +105,10 @@ exactly that name.
 - Owner instruction: the instructions quoted in D1 to D6, relayed by the Orchestrator from the
   owner request of 2026-12-04 and the OpenEndpoints JSON AOT ruling of 2026-12-01.
 - Evidence: none (pre-build)
+
+### C2. Publication bump
+
+- Date: 2026-12-06
+- Owner instruction: owner decision, 2026-12-06: `lockVersion` moves once, at publication, with every change accepted since the last bump (lockVersion 1, 2026-12-04); and no personal names in files.
+- Change: `lockVersion` 1 to 2: publication bump, no normative change since lockVersion 1. The text of D1 to D6 is unchanged except that a personal name inside the owner words of D2 is replaced by `[the owner]`. Not included: the first surface (c69a5b8: the `OSJ0004` diagnostic for abstract open generics, TUnit, package test hygiene) and the removal of FluentAssertions with the package gate (e4c4a18, the owner decision of 2026-12-06 that no repository takes a commercial or community-licensed test dependency, and the ban of the three JsonSchema.Net packages, #23) change no decision D1 to D6; each is a rule of `AGENTS.md` and the gate script, not a decision of this lock.
+- Evidence: none to run: no test pins `lockVersion`, and the guards of D1 to D6 are unchanged.
