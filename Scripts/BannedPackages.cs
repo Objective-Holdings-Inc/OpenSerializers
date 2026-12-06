@@ -13,8 +13,9 @@ using System.Linq;
 using System.Text.RegularExpressions;
 
 // A package id that equals or starts with one of these is banned (so FluentAssertions.Json is too).
-// Extend here.
-string[] bannedPackages = ["FluentAssertions"];
+// FluentAssertions: commercial or community licence. JsonSchema.Net, JsonPointer.Net, Json.More.Net: owner
+// decision of 2026-12-06 (spec issue #87), no repository uses them. Extend here.
+string[] bannedPackages = ["FluentAssertions", "JsonSchema.Net", "JsonPointer.Net", "Json.More.Net"];
 
 string[] projectExtensions = [".csproj", ".fsproj", ".vbproj", ".props", ".targets"];
 

@@ -75,7 +75,9 @@ first.
 15. **No commercial or community-licensed test dependencies.** Tests use TUnit's built-in
     assertions; the same applies to every package. `dotnet Scripts/BannedPackages.cs` fails on a
     banned package id (`bannedPackages` in the script) in any tracked project file, package lock or
-    file-based app; it needs no private pattern and CI always runs it.
+    file-based app; it needs no private pattern and CI always runs it. Banned ids: `FluentAssertions`
+    and, by the owner's decision of 2026-12-06 (spec issue #87), `JsonSchema.Net`, `JsonPointer.Net`
+    and `Json.More.Net`. `Scripts/banned-packages-selftest.sh` checks the gate.
 
 ## Observability: no OpenTelemetry (recorded exception, #9)
 
@@ -94,6 +96,8 @@ dotnet tool restore
 dotnet csharpier format .
 dotnet build
 dotnet test
+Scripts/banned-packages-selftest.sh
+dotnet Scripts/BannedPackages.cs
 dotnet Scripts/BannedTerms.cs
 ```
 

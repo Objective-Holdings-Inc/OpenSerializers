@@ -14,10 +14,11 @@
    (needs no pattern; CI always runs it). It reads each tracked `*.csproj`, `*.fsproj`,
    `*.vbproj`, `*.props`, `*.targets` and `packages.lock.json` as a whole, and the `#:package`
    lines of tracked `*.cs`, so a reference split over several lines, an `Include="a;b"` list,
-   either quote style and a lock key are all found. To check the gate itself, run it from a
-   scratch git repository (after `git add`, one project file per folder) holding any of those
-   forms: it prints `file:line: banned package <id>` and exits 1; without them it exits 0; outside
-   a git repository it exits 2.
+   either quote style and a lock key are all found. Also banned (owner decision of 2026-12-06,
+   spec issue #87): `JsonSchema.Net`, `JsonPointer.Net` and `Json.More.Net`.
+   `Scripts/banned-packages-selftest.sh` checks the gate itself in throwaway git repositories: each
+   banned id and form prints `file:line: banned package <id>` and exits 1; a clean repository exits
+   0; outside a git repository it exits 2.
 6. Behaviour shared with the OpenTransport repositories (the strict wire codec) is agreed there
    first. This package is the STJ root emitter only.
 7. Reviews are done by maintainers and their review agents; there is no automated review bot.

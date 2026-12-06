@@ -26,7 +26,9 @@ jobs:
         run: dotnet csharpier check .
       - name: Banned packages
         if: ${{ matrix.os == 'ubuntu-latest' }}
-        run: dotnet Scripts/BannedPackages.cs
+        run: |
+          Scripts/banned-packages-selftest.sh
+          dotnet Scripts/BannedPackages.cs
       - name: Banned terms
         if: ${{ matrix.os == 'ubuntu-latest' && vars.BANNED_TERMS != '' }}
         env:

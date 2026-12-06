@@ -32,6 +32,9 @@ of the conversion.
   (`*.csproj`, `*.fsproj`, `*.vbproj`, `*.props`, `*.targets`), `packages.lock.json` or
   `#:package` directive, reading each file as a whole. It needs no private pattern, and CI runs it
   on every change.
+- `JsonSchema.Net`, `JsonPointer.Net` and `Json.More.Net` are banned too (owner decision of
+  2026-12-06, spec issue #87): they join `bannedPackages` in `Scripts/BannedPackages.cs`, and the new
+  `Scripts/banned-packages-selftest.sh`, which CI runs before the scan, checks each id and form.
 
 ### Added
 
