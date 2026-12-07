@@ -11,17 +11,17 @@ of the conversion.
   the runner). `Verify.Xunit` became `Verify.TUnit`; `xunit`, `xunit.runner.visualstudio`,
   `Microsoft.NET.Test.Sdk`, `coverlet.collector` and the unused
   `Microsoft.CodeAnalysis.CSharp.SourceGenerators.Testing.XUnit` are gone from the central package
-  versions, and `coverage.runsettings` with them (#8).
+  versions, and `coverage.runsettings` with them (OpenSerializers-archive#8).
 - Package tests write below the git-ignored `artifacts/package-tests/<guid>` of the repository, not
   the system temp folder, and cleanup no longer swallows exceptions: only `IOException` and
   `UnauthorizedAccessException` are logged, everything else escapes; the timeout kill ignores only
-  `InvalidOperationException` (#12, #13).
-- Test locals `msj0004` and `msj0009` renamed to `osj0004` and `osj0009` (#14).
+  `InvalidOperationException` (OpenSerializers-archive#12, OpenSerializers-archive#13).
+- Test locals `msj0004` and `msj0009` renamed to `osj0004` and `osj0009` (OpenSerializers-archive#14).
 - Recorded in `AGENTS.md` that this repository has no runtime to instrument and so no
-  OpenTelemetry (#9).
+  OpenTelemetry (OpenSerializers-archive#9).
 - Abstract open generic DataContracts now report OSJ0004 when skipped as roots, like concrete
   open generics (summary by default, `OpenJsonWarnOpenGenerics=none` silences). Closed derived
-  types stay roots. This reverses the source 1.0.4 silent skip (#5).
+  types stay roots. This reverses the source 1.0.4 silent skip (OpenSerializers-archive#5).
 
 ### Removed
 
@@ -33,7 +33,7 @@ of the conversion.
   `#:package` directive, reading each file as a whole. It needs no private pattern, and CI runs it
   on every change.
 - `JsonSchema.Net`, `JsonPointer.Net` and `Json.More.Net` are banned too (owner decision of
-  2026-12-06, spec issue #87): they join `bannedPackages` in `Scripts/BannedPackages.cs`, and the new
+  2026-12-06, spec issue OpenTransport-archive#87): they join `bannedPackages` in `Scripts/BannedPackages.cs`, and the new
   `Scripts/banned-packages-selftest.sh`, which CI runs before the scan, checks each id and form.
 
 ### Added
@@ -62,7 +62,7 @@ of the conversion.
   `RequiresDynamicCode` (see `docs/aot-baseline.md` A1).
 - Architecture guards D1 and D5.
 - Abstract open generic DataContracts remain skipped as roots (S3 kept source 1.0.4 behaviour,
-  no OSJ0004); see the first-surface entry below for the change (#5).
+  no OSJ0004); see the first-surface entry below for the change (OpenSerializers-archive#5).
 
 ### Added (S3)
 

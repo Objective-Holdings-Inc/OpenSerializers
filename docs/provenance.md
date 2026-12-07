@@ -84,7 +84,7 @@ the S2 names plus XML docs, null guards, comparison operators on `DiscoveredRoot
 `OSJ0001`–`OSJ0009` are MSBuild/task diagnostics, not Roslyn analyzer diagnostics, so
 this repository has no `AnalyzerReleases.*.md`.
 
-Behaviour change from the source package (issue #5): abstract open generic `[DataContract]`
+Behaviour change from the source package (issue OpenSerializers-archive#5): abstract open generic `[DataContract]`
 types are still skipped as roots, but now report OSJ0004 like concrete open generics. Source
 1.0.4 skipped them silently (test `Abstract_open_generic_datacontract_does_not_warn`); that test
 is replaced by `Abstract_open_generic_datacontract_warns_osj0004_and_closed_derived_type_stays_a_root`.

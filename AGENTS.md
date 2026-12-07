@@ -76,10 +76,10 @@ first.
     assertions; the same applies to every package. `dotnet Scripts/BannedPackages.cs` fails on a
     banned package id (`bannedPackages` in the script) in any tracked project file, package lock or
     file-based app; it needs no private pattern and CI always runs it. Banned ids: `FluentAssertions`
-    and, by the owner's decision of 2026-12-06 (spec issue #87), `JsonSchema.Net`, `JsonPointer.Net`
+    and, by the owner's decision of 2026-12-06 (spec issue OpenTransport-archive#87), `JsonSchema.Net`, `JsonPointer.Net`
     and `Json.More.Net`. `Scripts/banned-packages-selftest.sh` checks the gate.
 
-## Observability: no OpenTelemetry (recorded exception, #9)
+## Observability: no OpenTelemetry (recorded exception, OpenSerializers-archive#9)
 
 This repository ships no runtime host. The task and the discovery library run inside the build;
 the one runtime package (`OpenSerializers.Json`) holds an attribute and a `JsonSerializerOptions`

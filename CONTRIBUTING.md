@@ -15,7 +15,7 @@
    `*.vbproj`, `*.props`, `*.targets` and `packages.lock.json` as a whole, and the `#:package`
    lines of tracked `*.cs`, so a reference split over several lines, an `Include="a;b"` list,
    either quote style and a lock key are all found. Also banned (owner decision of 2026-12-06,
-   spec issue #87): `JsonSchema.Net`, `JsonPointer.Net` and `Json.More.Net`.
+   spec issue OpenTransport-archive#87): `JsonSchema.Net`, `JsonPointer.Net` and `Json.More.Net`.
    `Scripts/banned-packages-selftest.sh` checks the gate itself in throwaway git repositories: each
    banned id and form prints `file:line: banned package <id>` and exits 1; a clean repository exits
    0; outside a git repository it exits 2.
