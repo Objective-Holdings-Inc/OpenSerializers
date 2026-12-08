@@ -70,8 +70,9 @@ first.
 13. **Commit identity.** Author and committer email is `noreply@objective.holdings` (name
     unchanged), set repo-locally with `git config user.email noreply@objective.holdings` before
     the first commit. No personal address appears in a commit or a file.
-14. **No secrets** in the repository, ever. Registry keys live in repository secrets that the
-    owner adds; agents never create registry accounts or keys.
+14. **No secrets** in the repository, ever. The registry key lives only in the protected
+    environment of the release train of OpenTransport.NET, in no repository secret here; agents never
+    create registry accounts or keys.
 15. **No commercial or community-licensed test dependencies.** Tests use TUnit's built-in
     assertions; the same applies to every package. `dotnet Scripts/BannedPackages.cs` fails on a
     banned package id (`bannedPackages` in the script) in any tracked project file, package lock or
@@ -143,10 +144,10 @@ package with a stored login).
 
 ## Releases
 
-`main` is development and never publishes. `beta` publishes `X.Y.Z-beta.N` automatically;
-`production` is only ever fast-forwarded to a commit that already carries a beta tag. The `beta`
-and `production` branches do not exist until the first real package does. Publish steps run only
-when the registry secret exists. The repository stays private until the owner says otherwise.
+`main` is development and never publishes. This repository has no release workflow and no tags: its
+packages are packed, checked and published in lockstep with those of the other four repositories by the
+release train of OpenTransport.NET (`docs/release.md` there), at the commit pinned in that repository's
+`build/release-pins.txt`, behind an approval. The repository stays private until the owner says otherwise.
 
 ## Agent skills (process config — not coding MUSTS)
 

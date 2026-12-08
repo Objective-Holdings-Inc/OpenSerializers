@@ -25,6 +25,9 @@ of the conversion.
 
 ### Removed
 
+- The `release-beta` and `release-production` workflows: they pushed this repository's package to nuget.org on
+  their own. The release train of OpenTransport.NET packs and pushes all the packages of the five repositories
+  in lockstep behind an approval (OpenSerializers#8).
 - FluentAssertions 8.11.0 (Xceed non-commercial community licence): no commercial or
   community-licensed test dependencies in this repository. Every assertion is translated one for
   one to TUnit's built-in assertions, and the new `Scripts/BannedPackages.cs` fails on a banned
@@ -38,7 +41,7 @@ of the conversion.
 
 ### Added
 
-- Repository skeleton: contract, design lock, CI and release workflows (Actions paused), review
+- Repository skeleton: contract, design lock, CI workflows (Actions paused), review
   skills, VERSION lockstep at `0.1.0`.
 - Fresh-tree import of MinimalSerializers at
   `b47380afc91f1fc4aba02867910f796c251978e7` (see `docs/provenance.md`). Version here is
