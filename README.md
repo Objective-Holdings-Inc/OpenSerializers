@@ -4,7 +4,7 @@ Auto-generate **System.Text.Json `JsonSerializable` roots** from `[DataContract]
 **before CoreCompile**, so the built-in STJ source generator can emit serializers in a
 **single `dotnet build`**. C# only.
 
-Status: **pre-alpha, private**. Nothing is published.
+Status: **pre-release**. The source is public under the MIT license; no package is published yet. Packages are published by the release process in [docs/release.md of OpenTransport.NET](https://github.com/Objective-Holdings-Inc/OpenTransport.NET/blob/main/docs/release.md).
 
 ## Why
 
