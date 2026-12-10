@@ -475,6 +475,25 @@ public sealed class RootCollectorTests
     }
 
     [Test]
+    public async Task Context_whose_attribute_type_is_not_resolvable_is_found_by_name()
+    {
+        // The task compilation can lack the assembly of the attribute: the attribute is then an error type, and the
+        // context is found by the name of that type. Reading the attributes of the symbols must not throw.
+        var compilation = CompilationHelper.Create(CONTEXT_AND_MODELS);
+        var withoutPackage = compilation.RemoveReferences(
+            compilation.References.Where(r => Path.GetFileName(r.Display) == "OpenSerializers.Json.dll")
+        );
+
+        var result = JsonSerializableRootCollector.Collect(withoutPackage);
+
+        await Assert.That(result.Contexts).HasSingleItem();
+        await Assert
+            .That(result.Contexts[0].Diagnostics)
+            .DoesNotContain(d => d.Severity == DiscoveryDiagnosticSeverity.Error);
+        await Assert.That(result.Diagnostics).Contains(d => d.Id == "OSJ0001");
+    }
+
+    [Test]
     public async Task Non_partial_context_is_error()
     {
         const string SOURCE = """

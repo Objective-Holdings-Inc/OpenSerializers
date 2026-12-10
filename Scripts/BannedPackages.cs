@@ -1,9 +1,12 @@
 #!/usr/bin/env dotnet
 // Fails when a tracked project file, package lock or file-based app names a banned package: a
 // commercial or community-licensed dependency that must never be referenced. No secret or private
-// pattern is involved, so CI runs it on every change. Each file is read as a whole, so a reference
-// split over several lines, an Include list ("a;b") and either quote style are all found.
-//   dotnet Scripts/BannedPackages.cs     exit 0 clean, 1 hit, 2 usage (git could not list the files)
+// pattern is involved, so CI runs it on every change. A project file is parsed as XML, so a reference
+// split over several lines, a ">" inside an attribute value, an Include list ("a;b"), either quote style and any
+// letter case of the element and attribute names are all found. A file that cannot be read as XML is an error. An id
+// that an MSBuild property or item list builds ("Fluent$(X)") is not evaluated and is not found.
+//   dotnet Scripts/BannedPackages.cs     exit 0 clean, 1 hit, 2 usage (git could not list the files, or a project
+//                                        file cannot be read as XML)
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -11,13 +14,22 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
 
 // A package id that equals or starts with one of these is banned (so FluentAssertions.Json is too).
 // FluentAssertions: commercial or community licence. JsonSchema.Net, JsonPointer.Net, Json.More.Net: owner
 // decision of 2026-12-06 (spec issue OpenTransport-archive#87), no repository uses them. Extend here.
 string[] bannedPackages = ["FluentAssertions", "JsonSchema.Net", "JsonPointer.Net", "Json.More.Net"];
 
-string[] projectExtensions = [".csproj", ".fsproj", ".vbproj", ".props", ".targets"];
+string[] projectExtensions = [".csproj", ".fsproj", ".vbproj", ".proj", ".props", ".targets"];
+
+// A package item: <PackageReference>, <PackageVersion>, <GlobalPackageReference>, <PackageDownload>. MSBuild item
+// types are case-insensitive, and the attribute names are read the same way here so that no letter case evades the gate.
+string[] packageItems = ["PackageReference", "PackageVersion", "GlobalPackageReference", "PackageDownload"];
+
+// The attributes that carry the id, the value possibly a ';' list.
+string[] idAttributes = ["Include", "Update"];
 
 string[] names;
 try
@@ -40,6 +52,7 @@ catch (Win32Exception exception)
 }
 
 var hits = 0;
+var unreadable = 0;
 foreach (var name in names)
 {
     var extension = Path.GetExtension(name);
@@ -52,15 +65,34 @@ foreach (var name in names)
     }
 
     var text = File.ReadAllText(name);
-    var found =
-        isProject ? ProjectIds(text)
-        : isLock ? Ids(Patterns.LockKey(), text, 0)
-        : Ids(Patterns.Directive(), text, 0);
-    foreach (var (index, id) in found.Where(entry => IsBanned(entry.Id)))
+    IReadOnlyList<(int Line, string Id)> found;
+    try
     {
-        Console.WriteLine($"{name}:{LineOf(text, index)}: banned package {id}");
+        found =
+        [
+            .. isProject ? ProjectIds(text)
+            : isLock ? Ids(Patterns.LockKey(), text)
+            : Ids(Patterns.Directive(), text),
+        ];
+    }
+    catch (XmlException exception)
+    {
+        Console.WriteLine($"{name}: could not be read as XML: {exception.Message}");
+        unreadable++;
+        continue;
+    }
+
+    foreach (var (line, id) in found.Where(entry => IsBanned(entry.Id)))
+    {
+        Console.WriteLine($"{name}:{line}: banned package {id}");
         hits++;
     }
+}
+
+if (unreadable > 0)
+{
+    Console.WriteLine($"banned-packages: {unreadable} project file(s) not read");
+    return 2;
 }
 
 Console.WriteLine(hits == 0 ? "banned-packages: ok" : $"banned-packages: {hits} hit(s)");
@@ -70,41 +102,43 @@ bool IsBanned(string id) => bannedPackages.Any(banned => id.StartsWith(banned, S
 
 int LineOf(string text, int index) => text.AsSpan(0, index).Count('\n') + 1;
 
-IEnumerable<(int Index, string Id)> Ids(Regex regex, string text, int offset)
+IEnumerable<(int Line, string Id)> Ids(Regex regex, string text)
 {
     foreach (Match match in regex.Matches(text))
     {
         var value = match.Groups["value"];
-        foreach (
-            var id in value.Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        )
+        foreach (var id in SplitIds(value.Value))
         {
-            yield return (offset + value.Index, id);
+            yield return (LineOf(text, value.Index), id);
         }
     }
 }
 
-IEnumerable<(int Index, string Id)> ProjectIds(string text)
+IEnumerable<(int Line, string Id)> ProjectIds(string text)
 {
-    foreach (Match item in Patterns.PackageItem().Matches(text))
+    // A DTD is never part of a project file, and XmlReader does not resolve one here.
+    var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+    using var reader = XmlReader.Create(new StringReader(text), settings);
+    var document = XDocument.Load(reader, LoadOptions.SetLineInfo);
+    foreach (var item in document.Descendants().Where(e => IsNamed(e.Name.LocalName, packageItems)))
     {
-        foreach (var found in Ids(Patterns.IdAttribute(), item.Value, item.Index))
+        foreach (var attribute in item.Attributes().Where(a => IsNamed(a.Name.LocalName, idAttributes)))
         {
-            yield return found;
+            foreach (var id in SplitIds(attribute.Value))
+            {
+                yield return (((IXmlLineInfo)attribute).LineNumber, id);
+            }
         }
     }
 }
+
+bool IsNamed(string name, string[] names) => names.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+IEnumerable<string> SplitIds(string value) =>
+    value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
 internal static partial class Patterns
 {
-    // A package item: <PackageReference ...>, <PackageVersion ...>, <GlobalPackageReference ...>, <PackageDownload ...>.
-    [GeneratedRegex("""<(?:PackageReference|PackageVersion|GlobalPackageReference|PackageDownload)\b[^>]*>""")]
-    public static partial Regex PackageItem();
-
-    // Its id attribute, either quote style, the value possibly a ';' list.
-    [GeneratedRegex("""\b(?:Include|Update)\s*=\s*(?:"(?<value>[^"]*)"|'(?<value>[^']*)')""")]
-    public static partial Regex IdAttribute();
-
     // Any quoted key in a packages.lock.json: the id of a direct, transitive or dependency entry.
     [GeneratedRegex(
         """
