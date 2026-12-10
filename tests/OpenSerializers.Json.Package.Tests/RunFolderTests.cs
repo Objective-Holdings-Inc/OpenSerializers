@@ -36,9 +36,15 @@ public sealed class RunFolderTests
 
         folder.Dispose();
 
-        await Assert.That(log.ToString()).Contains(folder.Path).And.Contains("locked");
-        await Assert.That(Directory.Exists(folder.Path)).IsTrue();
-        Directory.Delete(folder.Path, recursive: true);
+        try
+        {
+            await Assert.That(log.ToString()).Contains(folder.Path).And.Contains("locked");
+            await Assert.That(Directory.Exists(folder.Path)).IsTrue();
+        }
+        finally
+        {
+            Directory.Delete(folder.Path, recursive: true);
+        }
     }
 
     [Test]
@@ -51,7 +57,13 @@ public sealed class RunFolderTests
 
         var act = folder.Dispose;
 
-        await Assert.That(act).Throws<InvalidOperationException>().WithMessage("not an IO failure");
-        Directory.Delete(folder.Path, recursive: true);
+        try
+        {
+            await Assert.That(act).Throws<InvalidOperationException>().WithMessage("not an IO failure");
+        }
+        finally
+        {
+            Directory.Delete(folder.Path, recursive: true);
+        }
     }
 }

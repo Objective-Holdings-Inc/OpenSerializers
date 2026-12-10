@@ -18,6 +18,25 @@ public sealed class SingleBuildTests
     public SingleBuildTests(PackageFeedFixture feed) => _feed = feed;
 
     [Test]
+    public async Task The_consumer_config_maps_the_package_ids_of_this_repository_to_the_local_feed_only()
+    {
+        var consumer = _feed.CreateConsumer("ConsumerSourceMapping");
+
+        var config = XDocument.Load(Path.Combine(consumer, "NuGet.Config"));
+        var patterns = config
+            .Descendants("packageSourceMapping")
+            .Single()
+            .Elements("packageSource")
+            .ToDictionary(
+                source => (string)source.Attribute("key")!,
+                source => source.Elements("package").Select(package => (string)package.Attribute("pattern")!).ToArray()
+            );
+
+        await Assert.That(patterns["local"]).IsEquivalentTo(new[] { "OpenSerializers.*" });
+        await Assert.That(patterns["nuget.org"]).IsEquivalentTo(new[] { "*" });
+    }
+
+    [Test]
     public async Task Pack_consume_and_single_build_includes_datacontract_roots()
     {
         var consumer = _feed.CreateConsumer("Consumer");
@@ -71,7 +90,8 @@ public sealed class SingleBuildTests
         await Assert.That(generatedText).Contains("FooDto");
         await Assert.That(generatedText).Contains("TypeInfoPropertyName = \"ListOf_");
 
-        await Assert.That(_feed.Dotnet(consumer, "run --no-build --nologo").ExitCode).IsEqualTo(0);
+        var runResult = _feed.Dotnet(consumer, "run --no-build --nologo");
+        await Assert.That(runResult.ExitCode).IsEqualTo(0).Because(runResult.Output);
 
         File.AppendAllText(
             Path.Combine(consumer, "Models.cs"),
@@ -85,7 +105,8 @@ public sealed class SingleBuildTests
             }
             """
         );
-        await Assert.That(_feed.Dotnet(consumer, "build --nologo").ExitCode).IsEqualTo(0);
+        var rebuild = _feed.Dotnet(consumer, "build --nologo");
+        await Assert.That(rebuild.ExitCode).IsEqualTo(0).Because(rebuild.Output);
         var generated2 = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
         await Assert.That(File.ReadAllText(generated2.Single())).Contains("BarDto");
     }
@@ -160,7 +181,8 @@ public sealed class SingleBuildTests
         await Assert.That(text).Contains("TypeInfoPropertyName = \"ListOf_");
         await Assert.That(text).Contains("[JsonSerializable(typeof(global::Consumer.ListMoneyDetailsDto))]");
 
-        await Assert.That(_feed.Dotnet(consumer, "run --no-build --nologo").ExitCode).IsEqualTo(0);
+        var runResult = _feed.Dotnet(consumer, "run --no-build --nologo");
+        await Assert.That(runResult.ExitCode).IsEqualTo(0).Because(runResult.Output);
     }
 
     [Test]
@@ -221,7 +243,8 @@ public sealed class SingleBuildTests
         var text = File.ReadAllText(generated);
         await Assert.That(text).Contains("List<");
         await Assert.That(text).Contains("IReadOnlyList");
-        await Assert.That(_feed.Dotnet(consumer, "run --no-build --nologo").ExitCode).IsEqualTo(0);
+        var runResult = _feed.Dotnet(consumer, "run --no-build --nologo");
+        await Assert.That(runResult.ExitCode).IsEqualTo(0).Because(runResult.Output);
     }
 
     [Test]
@@ -750,6 +773,14 @@ public sealed class PackageFeedFixture : IDisposable
                 <add key="local" value="{Feed}" />
                 <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
               </packageSources>
+              <packageSourceMapping>
+                <packageSource key="local">
+                  <package pattern="OpenSerializers.*" />
+                </packageSource>
+                <packageSource key="nuget.org">
+                  <package pattern="*" />
+                </packageSource>
+              </packageSourceMapping>
             </configuration>
             """
         );
@@ -820,6 +851,9 @@ public sealed class PackageFeedFixture : IDisposable
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        // A test build shares no MSBuild node and no compiler server with another session of the machine.
+        psi.Environment["MSBUILDDISABLENODEREUSE"] = "1";
+        psi.Environment["UseSharedCompilation"] = "false";
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("failed to start");
         var stdoutTask = p.StandardOutput.ReadToEndAsync();
         var stderrTask = p.StandardError.ReadToEndAsync();
