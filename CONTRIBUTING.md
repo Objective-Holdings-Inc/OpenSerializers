@@ -22,5 +22,6 @@
 6. Behaviour shared with the OpenTransport repositories (the strict wire codec) is agreed there
    first. This package is the STJ root emitter only.
 7. Reviews are done by maintainers and their review agents; there is no automated review bot.
-   A change merges after local gates are green and the review ledger approves it.
+   A change merges after local gates are green and the review ledger approves it; findings are
+   fixed in the change (`AGENTS.md`, "Findings are fixed, not deferred").
 8. Licence: MIT. By contributing you agree your contribution is MIT-licensed.

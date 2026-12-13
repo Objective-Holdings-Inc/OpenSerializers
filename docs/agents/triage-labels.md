@@ -17,4 +17,7 @@ label string from this table.
 The existing `from-*` labels (reports from a consuming application) and the `priority:blocker` /
 `priority:high` / `priority:normal` labels stay as they are. Do not invent a third vocabulary.
 
+An issue that records a finding is never labelled `wontfix` (`AGENTS.md`, "Findings are fixed, not
+deferred").
+
 Edit the right-hand column to match whatever vocabulary you actually use.
