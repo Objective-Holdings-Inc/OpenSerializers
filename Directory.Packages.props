@@ -1,9 +1,15 @@
+<!--
+  Copyright (c) 2026 Objective Holdings Inc.
+  SPDX-License-Identifier: LicenseRef-Objective-Holdings-SAL-1.0
+  Source-available, not open source. Use is subject to LICENSE.md in the repository root.
+-->
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <PropertyGroup Label="SharedVersions">
+    <!-- A new Roslyn version needs the same version in src/OpenSerializers.Json/THIRD-PARTY-NOTICES.md and THIRD-PARTY-NOTICES.md. -->
     <MicrosoftCodeAnalysisVersion>5.9.0</MicrosoftCodeAnalysisVersion>
     <TUnitVersion>1.76.45</TUnitVersion>
     <BenchmarkDotNetVersion>0.15.8</BenchmarkDotNetVersion>
