@@ -5,6 +5,15 @@ of the conversion.
 
 ## Unreleased
 
+### Changed (license)
+
+- The repository is licensed under the Objective Holdings Source-Available License 1.0 (`LICENSE.md`); it replaces the
+  MIT license, and releases before its effective date stay available under MIT. New: `CLA.md`, the contribution rules
+  in `CONTRIBUTING.md`, the pull request template, an SPDX file header on every owned code, build and script file
+  (the emitted context source included, with its snapshot), and the NuGet license metadata (`PackageLicenseFile`, license acceptance, copyright,
+  `source-available` tag, `LICENSE.md` packed). `THIRD-PARTY-NOTICES.md` for the Roslyn assemblies the package ships under `tasks/` is packed with the package; the repository's own
+  `THIRD-PARTY-NOTICES.md` also attributes the vendored process skills.
+
 ### Changed (first surface)
 
 - Tests migrated from xunit to TUnit 1.76.45 on Microsoft.Testing.Platform (`global.json` selects

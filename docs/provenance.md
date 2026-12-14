@@ -5,7 +5,8 @@ MIT package **MinimalSerializers** at source commit
 `b47380afc91f1fc4aba02867910f796c251978e7` (NuGet `MinimalSerializers.Json` 1.0.7). No
 history was carried over. The import is mechanical and byte for byte for every non-project
 source file, apart from the exclusions below. Later slices rename types and MSBuild
-properties; they are not byte-identical.
+properties; they are not byte-identical. The imported sources are relicensed under `LICENSE.md`, on the basis of the
+copyright assignment of <DATE — PLACEHOLDER, owner to fill>.
 
 | Source path | Path here |
 | --- | --- |
@@ -37,7 +38,7 @@ Excluded from the import:
 
 - the source `AGENTS.md`, `.agents/` skills and `.github/workflows` (this repository has its
   own contract, review skills and paused workflows);
-- the source `LICENSE` (copyright named a person; `LICENSE` here is Objective Holdings Inc);
+- the source `LICENSE` (copyright named a person; `LICENSE.md` here is the Objective Holdings Inc license);
 - the source `Directory.Build.props` (authors, company, product and 1.0.7 version prefix; this
   repository's root props replace it);
 - the source `README.md` (describes the published package; this repository's README replaces
