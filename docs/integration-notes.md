@@ -65,10 +65,11 @@ Requirements:
   context itself, or call `OpenJsonContextSourceEmitter.Emit` with a
   `DiscoveredContext` it constructs (namespace, type name, accessibility chosen
   by OpenEndpoints).
-- Fail the build with an `OSJ` diagnostic for a root that cannot be a JSON
-  type; do not skip silently. Abstract open generics are skipped as roots and
-  reported as OSJ0004 like any other open generic; an abstract open generic
-  passed as an explicit root must fail the same way (open question 4).
+- Report an `OSJ` diagnostic for a root that cannot be a JSON type (build
+  error, not a silent skip). In attribute discovery, abstract open generics are
+  skipped as roots and reported with the `OSJ0004` warning like any other open
+  generic; whether an abstract open generic passed as an explicit root should
+  report a build error or only the `OSJ0004` warning is open question 4.
 - One generated context per compilation is enough until OpenEndpoints says
   otherwise. The context type name is OpenEndpoints' choice (DESIGN-LOCK D4
   guard `CollectAcceptsExplicitRootTypes` is the test this API must satisfy).

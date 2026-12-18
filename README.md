@@ -34,6 +34,40 @@ OpenSerializers exists for the STJ path (REST/OpenAPI JSON and other hosts that 
 Native AOT status of each package is in `docs/aot-baseline.md`. How OpenEndpoints
 and OpenTransport should consume this package is in `docs/integration-notes.md`.
 
+## MSBuild properties
+
+Consuming projects can configure build-time root discovery with MSBuild properties in a `<PropertyGroup>`:
+
+| Property | Default | Purpose |
+| --- | --- | --- |
+| `OpenJsonSerializerEnabled` | `true` | Enables or disables build-time context generation targets. |
+| `OpenJsonEmitArrays` | `true` | Emits `T[]` roots for array members. |
+| `OpenJsonEmitList` | `true` | Emits `List<T>` roots for `List<T>` members. |
+| `OpenJsonEmitDeclaredCollections` | `true` | Emits closed collection interface roots found on members. |
+| `OpenJsonEmitDictionaries` | `true` | Emits dictionary roots found on members. |
+| `OpenJsonWarnOpenGenerics` | `summary` | Controls `OSJ0004` warnings for skipped open generic `[DataContract]` types (both concrete and abstract): `summary` (one warning per project; aliases `one`, `default`, `true`, `1`, and fallback for unrecognized values), `all` (one warning per skipped type; aliases `verbose`, `each`), or `none` (silences `OSJ0004`; aliases `off`, `false`, `0`). |
+
+```xml
+<PropertyGroup>
+  <OpenJsonWarnOpenGenerics>all</OpenJsonWarnOpenGenerics>
+</PropertyGroup>
+```
+
+## Diagnostics
+
+`OSJ0001`–`OSJ0009` are MSBuild/task diagnostics emitted during discovery, generation, or packing (`OSJ0005` is reserved and unused). `OSJ0001`–`OSJ0006` and `OSJ0009` are emitted as message prefixes (not MSBuild diagnostic codes, so `<NoWarn>` and `<WarningsAsErrors>` cannot filter them by ID); `OSJ0007` and `OSJ0008` are emitted as MSBuild `<Error Code="..." />` codes:
+
+| ID | Severity | Meaning |
+| --- | --- | --- |
+| `OSJ0001` | Info | `OpenJsonSerializerContextAttribute` was not found in referenced assemblies, or no `[OpenJsonSerializerContext]` type was found in the project. |
+| `OSJ0002` | Warning | An `[OpenJsonSerializerContext]` type was found, but no `[DataContract]` types were discovered in the compilation. |
+| `OSJ0003` | Error | A type marked `[OpenJsonSerializerContext]` is not declared `partial` or does not derive from `System.Text.Json.Serialization.JsonSerializerContext`. |
+| `OSJ0004` | Warning | One or more open generic `[DataContract]` types (concrete or abstract) were skipped as roots because open generics cannot be STJ roots. Closed instantiations reached through members or derived types are still registered. Controlled by `OpenJsonWarnOpenGenerics`. |
+| `OSJ0006` | Error | The `GenerateOpenJsonSerializerContexts` MSBuild task failed unexpectedly, or valid contexts were discovered without writing any generated source file. |
+| `OSJ0007` | Error | The task assembly `OpenSerializers.Json.Tasks.dll` was not found at `$(OpenJson_TaskAssembly)` during a consumer build. |
+| `OSJ0008` | Error | `OpenSerializers.Json.Tasks.dll` was missing when packing `OpenSerializers.Json`. Build `OpenSerializers.Json.Tasks` (`net10.0`) before packing, or pack without `NoBuild`. |
+| `OSJ0009` | Warning | Generic `[DataContract]` inheritance (`Derived<T> : Base<T>`) shares type-argument identity with a generic `[DataContract]` base, which can cause STJ source generation to fail with `CS0102` (duplicate nested accessor types). Prefer composition or flattened types; closed constructions of both types are still registered. |
+
 ## Build
 
 ```text
