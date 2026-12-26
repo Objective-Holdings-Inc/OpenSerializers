@@ -18,6 +18,7 @@ public sealed class DiscoveredContext
     /// <param name="roots">Roots to emit as <c>[JsonSerializable]</c> attributes.</param>
     /// <param name="diagnostics">Per-context diagnostics (OSJ0003 when the type cannot be emitted).</param>
     /// <param name="emitMetadataGenerationMode">When true, emit Metadata-only STJ source-gen on the generated partial.</param>
+    /// <param name="emitJsonSerializerContextBase">When true, emit <c>: global::System.Text.Json.Serialization.JsonSerializerContext</c> on the generated partial.</param>
     public DiscoveredContext(
         string namespaceName,
         string typeName,
@@ -26,7 +27,8 @@ public sealed class DiscoveredContext
         bool derivesFromJsonSerializerContext,
         ImmutableArray<DiscoveredRoot> roots,
         ImmutableArray<DiscoveryDiagnostic> diagnostics,
-        bool emitMetadataGenerationMode = false
+        bool emitMetadataGenerationMode = false,
+        bool emitJsonSerializerContextBase = false
     )
     {
         NamespaceName = namespaceName;
@@ -37,6 +39,7 @@ public sealed class DiscoveredContext
         Roots = roots;
         Diagnostics = diagnostics;
         EmitMetadataGenerationMode = emitMetadataGenerationMode;
+        EmitJsonSerializerContextBase = emitJsonSerializerContextBase;
     }
 
     /// <summary>Containing namespace, or empty for the global namespace.</summary>
@@ -71,6 +74,12 @@ public sealed class DiscoveredContext
     /// (no duplicate <c>JsonSourceGenerationOptions</c> on the user partial).
     /// </summary>
     public bool EmitMetadataGenerationMode { get; }
+
+    /// <summary>
+    /// When true, the generated partial declares
+    /// <c>: global::System.Text.Json.Serialization.JsonSerializerContext</c>.
+    /// </summary>
+    public bool EmitJsonSerializerContextBase { get; }
 
     /// <summary>Namespace-qualified metadata name, or the simple name in the global namespace.</summary>
     public string FullyQualifiedMetadataName =>

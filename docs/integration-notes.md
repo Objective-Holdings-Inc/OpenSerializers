@@ -37,45 +37,47 @@ path does not use this package.
 This package is the STJ path, for hosts that still need a
 `JsonSerializerContext` (REST/OpenAPI JSON until that host moves, and any
 other STJ consumer). For OpenEndpoints to drive STJ the same way D10 drives
-the strict codec, the OpenEndpoints generator must be able to **hand this
-package an explicit root set**. Today `JsonSerializableRootCollector.Collect`
-only accepts a `Compilation` and `DiscoveryOptions`; it finds contexts by
-`[OpenJsonSerializerContext]` and walks every DataContract in the assembly.
-That is the opposite of D10.
-
-### What the OpenEndpoints generator needs from this package
-
-An API that receives root types instead of attributes, for example:
+the strict codec, `JsonSerializableRootCollector` now exposes explicit-root
+`Collect` overloads alongside the attribute-based MSBuild path:
 
 ```csharp
 DiscoveryResult Collect(
     Compilation compilation,
+    IReadOnlyList<ITypeSymbol> roots);
+
+DiscoveryResult Collect(
+    Compilation compilation,
     IReadOnlyList<ITypeSymbol> roots,
-    DiscoveryOptions? options = null);
+    DiscoveryOptions? options);
 ```
 
-Requirements:
+### Explicit-root discovery contract
 
-- No `[OpenJsonSerializerContext]` on user types. The OpenEndpoints generator
-  already knows the roots.
-- Walk **from those roots only** (nested DataContracts, collections, dictionaries
-  as today), not from every DataContract in the compilation.
-- Return `DiscoveredRoot` values (display name + optional
-  `TypeInfoPropertyName`). The OpenEndpoints generator can emit the partial
-  context itself, or call `OpenJsonContextSourceEmitter.Emit` with a
-  `DiscoveredContext` it constructs (namespace, type name, accessibility chosen
-  by OpenEndpoints).
-- Report an `OSJ` diagnostic for a root that cannot be a JSON type (build
-  error, not a silent skip). In attribute discovery, abstract open generics are
-  skipped as roots and reported with the `OSJ0004` warning like any other open
-  generic; whether an abstract open generic passed as an explicit root should
-  report a build error or only the `OSJ0004` warning is open question 4.
+- No `[OpenJsonSerializerContext]` on user types. The caller supplies the
+  explicit roots directly.
+- Walks **from those roots only** (nested DataContracts, collections,
+  dictionaries as today), not from every DataContract in the compilation.
+- Registers every usable explicit root as requested (including primitives,
+  `Nullable<T>`, and explicit collection/array/dictionary roots regardless of
+  `DiscoveryOptions.Include*`, while member discovery still honors those
+  options).
+- Returns one synthetic `DiscoveredContext` (`OpenJsonSerializerContext`,
+  deriving from `JsonSerializerContext`) with `DiscoveredRoot` values (display
+  name + optional `TypeInfoPropertyName`). The caller can emit that synthetic
+  context directly via `OpenJsonContextSourceEmitter.Emit`, or construct its
+  own `DiscoveredContext` with its chosen namespace, type name, and
+  accessibility.
+- Reports `OSJ0004` (`Error`) for any explicit root that is or contains an
+  open generic (including abstract open generics) and `OSJ0010` (`Error`) for
+  any unusable explicit root (null, `object`, `void`, ref-like struct,
+  unresolved error type, static class, delegate, bare type parameter, pointer,
+  non-collection interface, abstract type, file-local/inaccessible type,
+  invalid C# identifier, constructed-type depth limit exceeded, or non-JSON
+  framework graph).
 - One generated context per compilation is enough until OpenEndpoints says
   otherwise. The context type name is OpenEndpoints' choice (DESIGN-LOCK D4
-  guard `CollectAcceptsExplicitRootTypes` is the test this API must satisfy).
-
-Do **not** implement that API in this conversion. The current public surface
-stays the renamed source package.
+  guard `CollectAcceptsExplicitRootTypes` is satisfied by the explicit-root
+  API).
 
 ## OpenTransport
 
@@ -99,10 +101,9 @@ call the explicit-root API above.
    only OpenTransport.Serialization. If only the strict codec, this package
    is not an OpenEndpoints dependency and the explicit-root API waits for a
    different STJ host.
-2. If STJ remains for REST/OpenAPI or the catalog: add
-   `Collect(Compilation, IReadOnlyList<ITypeSymbol> roots, …)` and the
-   `CollectAcceptsExplicitRootTypes` test. Keep the attribute path for
-   existing consumers.
+2. Keep the attribute path for existing consumers while callers that already
+   know their root set use the explicit-root `Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)`
+   overloads.
 3. OpenTransport catalog reader: list the catalog DTO types and decide
    whether they are a DataContract graph this package can discover, or a
    hand-written STJ context.
@@ -123,11 +124,12 @@ call the explicit-root API above.
    `Emit`?
 3. Catalog reader: is the catalog JSON a DataContract graph, and should it
    live on this STJ path indefinitely?
-4. Abstract open generic DataContracts now report OSJ0004 like every other
-   open generic (test
+4. **Resolved:** Abstract open generic DataContracts report `OSJ0004` warning
+   in attribute discovery (test
    `Abstract_open_generic_datacontract_warns_osj0004_and_closed_derived_type_stays_a_root`).
-   Should the explicit-root API fail, not only warn, when an endpoint root is
-   that shape, since D10 forbids silent skips of types the graph actually uses?
+   In the explicit-root API (`Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)`),
+   any open generic (abstract or concrete, top-level or nested) reports
+   `OSJ0004` as an **Error** so explicit roots are never silently skipped.
 5. `AddOpenJsonContext` stays reflection-based (AOT A1). Keep it as a
    convenience for non-AOT hosts, or remove it once every consumer inserts
    the context instance?
