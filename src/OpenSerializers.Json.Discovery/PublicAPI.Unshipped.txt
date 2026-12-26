@@ -3,7 +3,8 @@ OpenSerializers.Json.Discovery.DiscoveredContext
 OpenSerializers.Json.Discovery.DiscoveredContext.Accessibility.get -> string!
 OpenSerializers.Json.Discovery.DiscoveredContext.DerivesFromJsonSerializerContext.get -> bool
 OpenSerializers.Json.Discovery.DiscoveredContext.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!>
-OpenSerializers.Json.Discovery.DiscoveredContext.DiscoveredContext(string! namespaceName, string! typeName, string! accessibility, bool isPartial, bool derivesFromJsonSerializerContext, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveredRoot!> roots, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!> diagnostics, bool emitMetadataGenerationMode = false) -> void
+OpenSerializers.Json.Discovery.DiscoveredContext.DiscoveredContext(string! namespaceName, string! typeName, string! accessibility, bool isPartial, bool derivesFromJsonSerializerContext, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveredRoot!> roots, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!> diagnostics, bool emitMetadataGenerationMode = false, bool emitJsonSerializerContextBase = false) -> void
+OpenSerializers.Json.Discovery.DiscoveredContext.EmitJsonSerializerContextBase.get -> bool
 OpenSerializers.Json.Discovery.DiscoveredContext.EmitMetadataGenerationMode.get -> bool
 OpenSerializers.Json.Discovery.DiscoveredContext.FullyQualifiedMetadataName.get -> string!
 OpenSerializers.Json.Discovery.DiscoveredContext.IsPartial.get -> bool
@@ -60,6 +61,9 @@ static OpenSerializers.Json.Discovery.DiscoveredRoot.operator <=(OpenSerializers
 static OpenSerializers.Json.Discovery.DiscoveredRoot.operator ==(OpenSerializers.Json.Discovery.DiscoveredRoot? left, OpenSerializers.Json.Discovery.DiscoveredRoot? right) -> bool
 static OpenSerializers.Json.Discovery.DiscoveredRoot.operator >(OpenSerializers.Json.Discovery.DiscoveredRoot? left, OpenSerializers.Json.Discovery.DiscoveredRoot? right) -> bool
 static OpenSerializers.Json.Discovery.DiscoveredRoot.operator >=(OpenSerializers.Json.Discovery.DiscoveredRoot? left, OpenSerializers.Json.Discovery.DiscoveredRoot? right) -> bool
-static OpenSerializers.Json.Discovery.JsonSerializableRootCollector.Collect(Microsoft.CodeAnalysis.Compilation! compilation, OpenSerializers.Json.Discovery.DiscoveryOptions? options = null) -> OpenSerializers.Json.Discovery.DiscoveryResult!
+static OpenSerializers.Json.Discovery.JsonSerializableRootCollector.Collect(Microsoft.CodeAnalysis.Compilation! compilation) -> OpenSerializers.Json.Discovery.DiscoveryResult!
+static OpenSerializers.Json.Discovery.JsonSerializableRootCollector.Collect(Microsoft.CodeAnalysis.Compilation! compilation, OpenSerializers.Json.Discovery.DiscoveryOptions? options) -> OpenSerializers.Json.Discovery.DiscoveryResult!
+static OpenSerializers.Json.Discovery.JsonSerializableRootCollector.Collect(Microsoft.CodeAnalysis.Compilation! compilation, System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.ITypeSymbol!>! roots) -> OpenSerializers.Json.Discovery.DiscoveryResult!
+static OpenSerializers.Json.Discovery.JsonSerializableRootCollector.Collect(Microsoft.CodeAnalysis.Compilation! compilation, System.Collections.Generic.IReadOnlyList<Microsoft.CodeAnalysis.ITypeSymbol!>! roots, OpenSerializers.Json.Discovery.DiscoveryOptions? options) -> OpenSerializers.Json.Discovery.DiscoveryResult!
 static OpenSerializers.Json.Discovery.OpenJsonContextSourceEmitter.Emit(OpenSerializers.Json.Discovery.DiscoveredContext! context) -> string!
 static OpenSerializers.Json.Discovery.OpenJsonContextSourceEmitter.GetGeneratedFileName(OpenSerializers.Json.Discovery.DiscoveredContext! context) -> string!

@@ -11,7 +11,7 @@ public enum DiscoveryDiagnosticSeverity
     /// <summary>Warning (skipped open generics, empty graphs).</summary>
     Warning,
 
-    /// <summary>Error (context is not partial or does not derive from JsonSerializerContext).</summary>
+    /// <summary>Error (invalid context OSJ0003, explicit open generic OSJ0004, or unusable/over-limit root OSJ0010).</summary>
     Error,
 }
 
@@ -23,7 +23,7 @@ public sealed class DiscoveryDiagnostic
     /// <summary>
     /// Creates a diagnostic with an OSJ id, severity, and message.
     /// </summary>
-    /// <param name="id">Diagnostic id (OSJ0001–OSJ0009).</param>
+    /// <param name="id">Diagnostic id (OSJ0001–OSJ0010).</param>
     /// <param name="severity">Info, warning, or error.</param>
     /// <param name="message">Human-readable text.</param>
     /// <param name="path">Optional source path.</param>
@@ -43,7 +43,7 @@ public sealed class DiscoveryDiagnostic
         Line = line;
     }
 
-    /// <summary>Diagnostic id (OSJ0001–OSJ0009).</summary>
+    /// <summary>Diagnostic id (OSJ0001–OSJ0010).</summary>
     public string Id { get; }
 
     /// <summary>Info, warning, or error.</summary>

@@ -66,7 +66,7 @@ exactly that name.
   OpenEndpoints, relayed 2026-12-04)
 - Date: 2026-12-01
 - Ports: none
-- Guard: `tests/OpenSerializers.Json.Tests/RootSetApiTests.cs::CollectAcceptsExplicitRootTypes`
+- Guard: `tests/OpenSerializers.Json.Tests/RootSetApiTests.cs::CollectAcceptsExplicitRootTypes` (built: true)
 - Status: LOCKED
 
 ### D5. The strict wire codec stays OpenTransport.Serialization

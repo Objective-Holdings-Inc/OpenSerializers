@@ -10,6 +10,8 @@ internal static class TypeDisplayNameFormatter
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes
+            | SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers
+            | SymbolDisplayMiscellaneousOptions.ExpandValueTuple
     );
 
     private static readonly SymbolDisplayFormat ShortNameFormat = new(
@@ -18,6 +20,7 @@ internal static class TypeDisplayNameFormatter
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.ExpandNullable
             | SymbolDisplayMiscellaneousOptions.UseSpecialTypes
+            | SymbolDisplayMiscellaneousOptions.ExpandValueTuple
     );
 
     public static string ToGlobalDisplayString(ITypeSymbol type) => type.ToDisplayString(Format);

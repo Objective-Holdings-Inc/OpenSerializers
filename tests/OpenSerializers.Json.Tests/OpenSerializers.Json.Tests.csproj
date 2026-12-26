@@ -9,9 +9,12 @@
     <PackageReference Include="TUnit" />
     <PackageReference Include="Verify.TUnit" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.Build.Framework" />
+    <PackageReference Include="Microsoft.Build.Utilities.Core" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\OpenSerializers.Json.Discovery\OpenSerializers.Json.Discovery.csproj" />
+    <ProjectReference Include="..\..\src\OpenSerializers.Json.Tasks\OpenSerializers.Json.Tasks.csproj" />
     <ProjectReference Include="..\..\src\OpenSerializers.Json\OpenSerializers.Json.csproj" />
   </ItemGroup>
 </Project>
