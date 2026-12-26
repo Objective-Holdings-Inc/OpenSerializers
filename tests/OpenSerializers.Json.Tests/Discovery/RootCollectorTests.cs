@@ -721,7 +721,7 @@ public sealed class RootCollectorTests
     }
 
     [Test]
-    public async Task Nested_poco_public_stream_field_does_not_omit_parent()
+    public async Task Nested_poco_public_stream_field_omits_parent()
     {
         const string SOURCE = """
             using System.IO;
@@ -733,6 +733,48 @@ public sealed class RootCollectorTests
             public sealed class Wrapper
             {
                 public Stream Content;
+            }
+
+            [DataContract]
+            public sealed class EnvelopeDto
+            {
+                [DataMember]
+                public Wrapper Value { get; init; }
+            }
+
+            [DataContract]
+            public sealed class OkDto
+            {
+                [DataMember]
+                public string Name { get; init; }
+            }
+
+            [OpenJsonSerializerContext]
+            public partial class Ctx : JsonSerializerContext;
+            """;
+
+        var compilation = CompilationHelper.Create(SOURCE);
+        var names = JsonSerializableRootCollector.Collect(compilation).Contexts[0].RootTypeDisplayNames;
+        await Assert.That(names).Contains(r => r.Contains("OkDto"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("EnvelopeDto"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("Wrapper"));
+        await Assert.That(names).DoesNotContain(r => r.Contains("Stream"));
+    }
+
+    [Test]
+    public async Task Nested_poco_nonpublic_stream_field_without_JsonInclude_does_not_omit_parent()
+    {
+        const string SOURCE = """
+            using System.IO;
+            using System.Runtime.Serialization;
+            using System.Text.Json.Serialization;
+            using OpenSerializers.Json;
+            namespace Tests;
+
+            public sealed class Wrapper
+            {
+                private Stream _content;
+                internal Stream InternalContent;
             }
 
             [DataContract]

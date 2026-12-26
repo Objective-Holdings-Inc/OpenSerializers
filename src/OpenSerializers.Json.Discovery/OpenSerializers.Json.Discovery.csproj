@@ -10,6 +10,8 @@
     <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
     <EnableAotAnalyzer>false</EnableAotAnalyzer>
     <EnableSingleFileAnalyzer>false</EnableSingleFileAnalyzer>
+    <!-- Opt into Roslyn 5.9.0's [Experimental("RSEXPERIMENTAL006")] ITypeSymbol.IsClosed API (https://github.com/dotnet/roslyn/issues/83717) for .NET 11 closed-type polymorphism safety. -->
+    <NoWarn>$(NoWarn);RSEXPERIMENTAL006</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />

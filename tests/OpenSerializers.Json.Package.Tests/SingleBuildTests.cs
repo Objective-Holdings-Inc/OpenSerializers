@@ -1,7 +1,12 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Runtime.Serialization;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Xml.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using OpenSerializers.Json.Discovery;
 
 namespace OpenSerializers.Json.Package.Tests;
 
@@ -243,6 +248,113 @@ public sealed class SingleBuildTests
         var text = File.ReadAllText(generated);
         await Assert.That(text).Contains("List<");
         await Assert.That(text).Contains("IReadOnlyList");
+        var runResult = _feed.Dotnet(consumer, "run --no-build --nologo");
+        await Assert.That(runResult.ExitCode).IsEqualTo(0).Because(runResult.Output);
+    }
+
+    [Test]
+    public async Task Project_Using_items_including_static_and_alias_resolve_member_types_without_file_using()
+    {
+        var consumer = _feed.CreateConsumer("ConsumerProjectUsings");
+        File.WriteAllText(
+            Path.Combine(consumer, "Consumer.csproj"),
+            $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net11.0</TargetFramework>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <Nullable>enable</Nullable>
+              </PropertyGroup>
+              <ItemGroup>
+                <Using Include="Acme.Models" />
+                <Using Include="Acme.Models.Order" Alias="OrderAlias" />
+                <Using Include="Acme.Constants" Static="true" />
+              </ItemGroup>
+              <ItemGroup>
+                <PackageReference Include="OpenSerializers.Json" Version="{_feed.PackageVersion}" />
+              </ItemGroup>
+            </Project>
+            """
+        );
+        File.WriteAllText(
+            Path.Combine(consumer, "AcmeTypes.cs"),
+            """
+            using System.Runtime.Serialization;
+
+            namespace Acme
+            {
+                public static class Constants
+                {
+                    public const string DEFAULT_NOTE = "ok";
+                }
+            }
+
+            namespace Acme.Models
+            {
+                [DataContract]
+                public sealed class Order
+                {
+                    [DataMember]
+                    public required string Id { get; init; }
+                }
+            }
+            """
+        );
+        WriteModelsAndProgram(
+            consumer,
+            models: """
+            using System.Runtime.Serialization;
+            using System.Text.Json.Serialization;
+            using OpenSerializers.Json;
+
+            namespace Consumer;
+
+            [DataContract]
+            public sealed class OrderEnvelope
+            {
+                [DataMember]
+                public required Order Primary { get; init; }
+
+                [DataMember]
+                public required OrderAlias Secondary { get; init; }
+
+                [DataMember]
+                public string Note { get; init; } = DEFAULT_NOTE;
+            }
+
+            [OpenJsonSerializerContext]
+            public partial class ConsumerJsonContext : JsonSerializerContext;
+            """,
+            program: """
+            using System.Text.Json;
+            using Consumer;
+
+            var options = new JsonSerializerOptions { TypeInfoResolver = ConsumerJsonContext.Default };
+            if (options.GetTypeInfo(typeof(OrderEnvelope)) is null) throw new Exception("OrderEnvelope missing");
+            if (options.GetTypeInfo(typeof(Order)) is null) throw new Exception("Order missing");
+            var value = new OrderEnvelope
+            {
+                Primary = new Order { Id = "1" },
+                Secondary = new OrderAlias { Id = "2" },
+            };
+            var json = JsonSerializer.Serialize(value, options);
+            var roundtrip = JsonSerializer.Deserialize<OrderEnvelope>(json, options);
+            if (roundtrip?.Note != DEFAULT_NOTE) throw new Exception("Note mismatch");
+            Console.WriteLine("ok-using-items");
+            """
+        );
+
+        var build = _feed.Dotnet(consumer, "build --nologo");
+        await Assert.That(build.ExitCode).IsEqualTo(0).Because(build.Output);
+        await Assert.That(build.Output).DoesNotContain("OSJ0010");
+        await Assert.That(build.Output).DoesNotContain("error CS");
+
+        var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single();
+        var text = File.ReadAllText(generated);
+        await Assert.That(text).Contains("global::Acme.Models.Order");
+        await Assert.That(text).Contains("global::Consumer.OrderEnvelope");
+
         var runResult = _feed.Dotnet(consumer, "run --no-build --nologo");
         await Assert.That(runResult.ExitCode).IsEqualTo(0).Because(runResult.Output);
     }
@@ -689,6 +801,660 @@ public sealed class SingleBuildTests
     {
         File.WriteAllText(Path.Combine(consumer, "Models.cs"), models);
         File.WriteAllText(Path.Combine(consumer, "Program.cs"), program);
+    }
+
+    [Test]
+    public async Task Explicit_root_synthetic_context_compiles_with_STJ_source_generator_and_roundtrips()
+    {
+        const string MODELS = """
+            using System;
+            using System.Collections.Generic;
+            using System.Runtime.Serialization;
+
+            namespace Consumer
+            {
+                public enum Status
+                {
+                    Open = 0,
+                    Closed = 1,
+                }
+
+                [DataContract]
+                public sealed class ChildDto
+                {
+                    [DataMember]
+                    public required string Name { get; init; }
+                }
+
+                [DataContract]
+                public sealed class ParentDto
+                {
+                    [DataMember]
+                    public required ChildDto Child { get; init; }
+
+                    [DataMember]
+                    public required List<ChildDto> Children { get; init; }
+
+                    [DataMember]
+                    public required Status Status { get; init; }
+                }
+            }
+
+            namespace @event
+            {
+                [DataContract]
+                public sealed class @class
+                {
+                    [DataMember]
+                    public required string Value { get; init; }
+                }
+            }
+            """;
+
+        var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
+        var refs = new List<MetadataReference>
+        {
+            MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(Enumerable).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(DataContractAttribute).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(JsonSerializerContext).Assembly.Location),
+        };
+        var tpa = (string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES");
+        if (!string.IsNullOrEmpty(tpa))
+        {
+            foreach (var path in tpa.Split(Path.PathSeparator))
+            {
+                var name = Path.GetFileName(path);
+                if (
+                    name
+                    is "System.Runtime.dll"
+                        or "netstandard.dll"
+                        or "System.Collections.dll"
+                        or "System.Private.CoreLib.dll"
+                )
+                {
+                    refs.Add(MetadataReference.CreateFromFile(path));
+                }
+            }
+        }
+
+        var compilation = CSharpCompilation.Create(
+            "ExplicitRootConsumer",
+            [CSharpSyntaxTree.ParseText(MODELS, parseOptions, path: "Models.cs")],
+            refs.DistinctBy(r => r.Display).ToArray(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+        );
+
+        var parentType = compilation.GetTypeByMetadataName("Consumer.ParentDto")!;
+        var statusType = compilation.GetTypeByMetadataName("Consumer.Status")!;
+        var nullableStatus = compilation.GetSpecialType(SpecialType.System_Nullable_T).Construct(statusType);
+        var keywordType = compilation.GetTypeByMetadataName("event.class")!;
+
+        var result = JsonSerializableRootCollector.Collect(compilation, [parentType, nullableStatus, keywordType]);
+        await Assert.That(result.Diagnostics).IsEmpty();
+        await Assert.That(result.Contexts).HasSingleItem();
+
+        var emittedContext = OpenJsonContextSourceEmitter.Emit(result.Contexts[0]);
+        await Assert
+            .That(emittedContext)
+            .Contains(
+                "internal partial class OpenJsonSerializerContext : global::System.Text.Json.Serialization.JsonSerializerContext"
+            );
+
+        var consumer = _feed.CreateConsumer("ExplicitRootSyntheticContext");
+        var generatedFileName = OpenJsonContextSourceEmitter.GetGeneratedFileName(result.Contexts[0]);
+        var csprojPath = Path.Combine(consumer, "Consumer.csproj");
+        File.WriteAllText(
+            csprojPath,
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net11.0</TargetFramework>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <Nullable>enable</Nullable>
+              </PropertyGroup>
+            </Project>
+            """
+        );
+
+        WriteModelsAndProgram(
+            consumer,
+            models: MODELS,
+            program: """
+            using System.Text.Json;
+            using Consumer;
+
+            var options = new JsonSerializerOptions { TypeInfoResolver = OpenJsonSerializerContext.Default };
+            if (options.GetTypeInfo(typeof(ParentDto)) is null) throw new Exception("ParentDto missing");
+            if (options.GetTypeInfo(typeof(ChildDto)) is null) throw new Exception("ChildDto missing");
+            if (options.GetTypeInfo(typeof(List<ChildDto>)) is null) throw new Exception("List<ChildDto> missing");
+            if (options.GetTypeInfo(typeof(Status?)) is null) throw new Exception("Status? missing");
+            if (options.GetTypeInfo(typeof(global::@event.@class)) is null) throw new Exception("@event.@class missing");
+
+            var parent = new ParentDto
+            {
+                Child = new ChildDto { Name = "a" },
+                Children = [new ChildDto { Name = "b" }],
+                Status = Status.Closed,
+            };
+            var parentJson = JsonSerializer.Serialize(parent, options);
+            var roundTripped = JsonSerializer.Deserialize<ParentDto>(parentJson, options);
+            if (roundTripped is null || roundTripped.Child.Name != "a" || roundTripped.Status != Status.Closed)
+            {
+                throw new Exception("ParentDto roundtrip mismatch");
+            }
+
+            Status? maybeStatus = Status.Open;
+            var statusJson = JsonSerializer.Serialize(maybeStatus, options);
+            var statusRoundTripped = JsonSerializer.Deserialize<Status?>(statusJson, options);
+            if (statusRoundTripped != Status.Open)
+            {
+                throw new Exception("Status? roundtrip mismatch");
+            }
+
+            var kw = new global::@event.@class { Value = "kw" };
+            var kwJson = JsonSerializer.Serialize(kw, options);
+            var kwRoundTripped = JsonSerializer.Deserialize<global::@event.@class>(kwJson, options);
+            if (kwRoundTripped is null || kwRoundTripped.Value != "kw")
+            {
+                throw new Exception("@event.@class roundtrip mismatch");
+            }
+
+            Console.WriteLine("ok");
+            """
+        );
+        File.WriteAllText(Path.Combine(consumer, generatedFileName), emittedContext);
+
+        var build = _feed.Dotnet(consumer, "build --nologo");
+        await Assert.That(build.ExitCode).IsEqualTo(0).Because(build.Output);
+        await Assert.That(build.Output).DoesNotContain("SYSLIB1031");
+
+        var run = _feed.Dotnet(consumer, "run --no-build --nologo");
+        await Assert.That(run.ExitCode).IsEqualTo(0).Because(run.Output);
+    }
+
+    [Test]
+    public async Task Explicit_root_short_name_collisions_compile_without_SYSLIB1031()
+    {
+        const string MODELS = """
+            using System.Collections.Generic;
+            using System.Runtime.Serialization;
+
+            namespace N1
+            {
+                [DataContract]
+                public sealed class Child
+                {
+                    [DataMember]
+                    public required string A { get; init; }
+                }
+            }
+
+            namespace N2
+            {
+                [DataContract]
+                public sealed class Child
+                {
+                    [DataMember]
+                    public required string B { get; init; }
+                }
+            }
+
+            namespace Consumer
+            {
+                [DataContract]
+                public sealed class Wrapper<T>
+                {
+                    [DataMember]
+                    public required T Value { get; init; }
+                }
+
+                [DataContract]
+                public sealed class ListOf_Child
+                {
+                    [DataMember]
+                    public required string Name { get; init; }
+                }
+
+                [DataContract]
+                public sealed class Type_eventclass
+                {
+                    [DataMember]
+                    public required string Name { get; init; }
+                }
+            }
+
+            namespace @event
+            {
+                [DataContract]
+                public sealed class @class
+                {
+                    [DataMember]
+                    public required string Value { get; init; }
+                }
+            }
+            """;
+
+        var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
+        var refs = new List<MetadataReference>
+        {
+            MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(Enumerable).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(DataContractAttribute).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(JsonSerializerContext).Assembly.Location),
+        };
+        var tpa = (string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES");
+        if (!string.IsNullOrEmpty(tpa))
+        {
+            foreach (var path in tpa.Split(Path.PathSeparator))
+            {
+                var name = Path.GetFileName(path);
+                if (
+                    name
+                    is "System.Runtime.dll"
+                        or "netstandard.dll"
+                        or "System.Collections.dll"
+                        or "System.Private.CoreLib.dll"
+                )
+                {
+                    refs.Add(MetadataReference.CreateFromFile(path));
+                }
+            }
+        }
+
+        var compilation = CSharpCompilation.Create(
+            "ExplicitRootCollisions",
+            [CSharpSyntaxTree.ParseText(MODELS, parseOptions, path: "Models.cs")],
+            refs.DistinctBy(r => r.Display).ToArray(),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+        );
+
+        var wrapperDef = compilation.GetTypeByMetadataName("Consumer.Wrapper`1")!;
+        var listDef = compilation.GetTypeByMetadataName("System.Collections.Generic.List`1")!;
+        var n1Child = compilation.GetTypeByMetadataName("N1.Child")!;
+        var n2Child = compilation.GetTypeByMetadataName("N2.Child")!;
+        var listOfChild = compilation.GetTypeByMetadataName("Consumer.ListOf_Child")!;
+        var typeEventClass = compilation.GetTypeByMetadataName("Consumer.Type_eventclass")!;
+        var keywordClass = compilation.GetTypeByMetadataName("event.class")!;
+
+        var result = JsonSerializableRootCollector.Collect(
+            compilation,
+            [
+                wrapperDef.Construct(n1Child),
+                wrapperDef.Construct(n2Child),
+                listDef.Construct(n1Child),
+                listOfChild,
+                typeEventClass,
+                keywordClass,
+            ]
+        );
+        await Assert.That(result.Diagnostics).IsEmpty();
+
+        var emittedContext = OpenJsonContextSourceEmitter.Emit(result.Contexts[0]);
+        var consumer = _feed.CreateConsumer("ExplicitRootCollisions");
+        var generatedFileName = OpenJsonContextSourceEmitter.GetGeneratedFileName(result.Contexts[0]);
+        File.WriteAllText(
+            Path.Combine(consumer, "Consumer.csproj"),
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net11.0</TargetFramework>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <Nullable>enable</Nullable>
+                <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+              </PropertyGroup>
+            </Project>
+            """
+        );
+
+        WriteModelsAndProgram(
+            consumer,
+            models: MODELS,
+            program: """
+            using System.Text.Json;
+            using Consumer;
+
+            var options = new JsonSerializerOptions { TypeInfoResolver = OpenJsonSerializerContext.Default };
+            if (options.GetTypeInfo(typeof(Wrapper<N1.Child>)) is null) throw new Exception("Wrapper<N1.Child> missing");
+            if (options.GetTypeInfo(typeof(Wrapper<N2.Child>)) is null) throw new Exception("Wrapper<N2.Child> missing");
+            if (options.GetTypeInfo(typeof(List<N1.Child>)) is null) throw new Exception("List<N1.Child> missing");
+            if (options.GetTypeInfo(typeof(ListOf_Child)) is null) throw new Exception("ListOf_Child missing");
+            if (options.GetTypeInfo(typeof(Type_eventclass)) is null) throw new Exception("Type_eventclass missing");
+            if (options.GetTypeInfo(typeof(global::@event.@class)) is null) throw new Exception("@event.@class missing");
+            Console.WriteLine("ok");
+            """
+        );
+        File.WriteAllText(Path.Combine(consumer, generatedFileName), emittedContext);
+
+        var build = _feed.Dotnet(consumer, "build --nologo");
+        await Assert.That(build.ExitCode).IsEqualTo(0).Because(build.Output);
+        await Assert.That(build.Output).DoesNotContain("SYSLIB1031");
+
+        var run = _feed.Dotnet(consumer, "run --no-build --nologo");
+        await Assert.That(run.ExitCode).IsEqualTo(0).Because(run.Output);
+    }
+
+    [Test]
+    public async Task Project_Using_verbatim_keyword_tuple_and_array_aliases_build_cleanly()
+    {
+        var consumer = _feed.CreateConsumer("ConsumerVerbatimUsings");
+        File.WriteAllText(
+            Path.Combine(consumer, "Consumer.csproj"),
+            $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net11.0</TargetFramework>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <Nullable>enable</Nullable>
+              </PropertyGroup>
+              <ItemGroup>
+                <Using Include="int" Alias="OrderId" />
+                <Using Include="(int X, int Y)" Alias="Point" />
+                <Using Include="int[]" Alias="IntArray" />
+              </ItemGroup>
+              <ItemGroup>
+                <PackageReference Include="OpenSerializers.Json" Version="{_feed.PackageVersion}" />
+              </ItemGroup>
+            </Project>
+            """
+        );
+        WriteModelsAndProgram(
+            consumer,
+            models: """
+            using System.Runtime.Serialization;
+            using System.Text.Json.Serialization;
+            using OpenSerializers.Json;
+
+            namespace Consumer;
+
+            [DataContract]
+            public sealed class GeometryDto
+            {
+                [DataMember]
+                public OrderId Id { get; init; }
+
+                [DataMember]
+                public Point Origin { get; init; }
+
+                [DataMember]
+                public required IntArray Values { get; init; }
+            }
+
+            [OpenJsonSerializerContext]
+            public partial class ConsumerJsonContext : JsonSerializerContext;
+            """,
+            program: """
+            using System.Text.Json;
+            using Consumer;
+
+            var options = new JsonSerializerOptions { TypeInfoResolver = ConsumerJsonContext.Default };
+            if (options.GetTypeInfo(typeof(GeometryDto)) is null) throw new Exception("GeometryDto missing");
+            var dto = new GeometryDto { Id = 42, Origin = (1, 2), Values = [3, 4] };
+            var json = JsonSerializer.Serialize(dto, options);
+            var roundtrip = JsonSerializer.Deserialize<GeometryDto>(json, options);
+            if (roundtrip is null || roundtrip.Id != 42 || roundtrip.Values.Length != 2)
+            {
+                throw new Exception("GeometryDto roundtrip mismatch");
+            }
+
+            Console.WriteLine("ok-verbatim-usings");
+            """
+        );
+
+        var build = _feed.Dotnet(consumer, "build --nologo");
+        await Assert.That(build.ExitCode).IsEqualTo(0).Because(build.Output);
+        await Assert.That(build.Output).DoesNotContain("OSJ0006");
+        await Assert.That(build.Output).DoesNotContain("OSJ0010");
+        await Assert.That(build.Output).DoesNotContain("error CS");
+
+        var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single();
+        var text = File.ReadAllText(generated);
+        await Assert.That(text).Contains("global::Consumer.GeometryDto");
+
+        var run = _feed.Dotnet(consumer, "run --no-build --nologo");
+        await Assert.That(run.ExitCode).IsEqualTo(0).Because(run.Output);
+    }
+
+    [Test]
+    public async Task Unset_ImplicitUsings_does_not_inject_System_Threading_Tasks_and_resolves_Acme_Task()
+    {
+        var consumer = _feed.CreateConsumer("ConsumerUnsetImplicitUsings");
+        File.WriteAllText(
+            Path.Combine(consumer, "Consumer.csproj"),
+            $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>Exe</OutputType>
+                <TargetFramework>net11.0</TargetFramework>
+                <Nullable>enable</Nullable>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="OpenSerializers.Json" Version="{_feed.PackageVersion}" />
+              </ItemGroup>
+            </Project>
+            """
+        );
+        File.WriteAllText(
+            Path.Combine(consumer, "AcmeTask.cs"),
+            """
+            using System.Runtime.Serialization;
+
+            namespace Acme;
+
+            [DataContract]
+            public sealed class Task
+            {
+                [DataMember]
+                public required string Title { get; init; }
+            }
+            """
+        );
+        WriteModelsAndProgram(
+            consumer,
+            models: """
+            using System.Runtime.Serialization;
+            using System.Text.Json.Serialization;
+            using Acme;
+            using OpenSerializers.Json;
+
+            namespace Consumer;
+
+            [DataContract]
+            public sealed class TaskHolder
+            {
+                [DataMember]
+                public required Task Current { get; init; }
+            }
+
+            [OpenJsonSerializerContext]
+            public partial class ConsumerJsonContext : JsonSerializerContext;
+            """,
+            program: """
+            using System;
+            using System.Text.Json;
+            using Acme;
+            using Consumer;
+
+            var options = new JsonSerializerOptions { TypeInfoResolver = ConsumerJsonContext.Default };
+            if (options.GetTypeInfo(typeof(TaskHolder)) is null) throw new Exception("TaskHolder missing");
+            if (options.GetTypeInfo(typeof(Acme.Task)) is null) throw new Exception("Acme.Task missing");
+            var json = JsonSerializer.Serialize(new TaskHolder { Current = new Task { Title = "done" } }, options);
+            var roundtrip = JsonSerializer.Deserialize<TaskHolder>(json, options);
+            if (roundtrip?.Current.Title != "done") throw new Exception("TaskHolder mismatch");
+            Console.WriteLine("ok-unset-implicit");
+            """
+        );
+
+        var build = _feed.Dotnet(consumer, "build --nologo");
+        await Assert.That(build.ExitCode).IsEqualTo(0).Because(build.Output);
+        await Assert.That(build.Output).DoesNotContain("OSJ0010");
+        await Assert.That(build.Output).DoesNotContain("error CS");
+
+        var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single();
+        var text = File.ReadAllText(generated);
+        await Assert.That(text).Contains("global::Acme.Task");
+
+        var run = _feed.Dotnet(consumer, "run --no-build --nologo");
+        await Assert.That(run.ExitCode).IsEqualTo(0).Because(run.Output);
+    }
+
+    [Test]
+    public async Task Invalid_Using_items_fail_with_OSJ0006()
+    {
+        (string Name, string UsingXml)[] cases =
+        [
+            ("Semicolon", "<Using Include=\"Acme%3BSystem\" />"),
+            ("LineComment", "<Using Include=\"Acme // comment\" />"),
+            ("BlockComment", "<Using Include=\"Acme /%2A comment %2A/\" />"),
+            ("Newline", "<Using Include=\"Acme&#10;System\" />"),
+            ("AliasAndStatic", "<Using Include=\"Acme.Models\" Alias=\"M\" Static=\"true\" />"),
+        ];
+
+        foreach (var (name, usingXml) in cases)
+        {
+            var consumer = _feed.CreateConsumer($"ConsumerBadUsing_{name}");
+            File.WriteAllText(
+                Path.Combine(consumer, "Consumer.csproj"),
+                $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <OutputType>Exe</OutputType>
+                    <TargetFramework>net11.0</TargetFramework>
+                    <ImplicitUsings>enable</ImplicitUsings>
+                    <Nullable>enable</Nullable>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    {usingXml}
+                  </ItemGroup>
+                  <ItemGroup>
+                    <PackageReference Include="OpenSerializers.Json" Version="{_feed.PackageVersion}" />
+                  </ItemGroup>
+                </Project>
+                """
+            );
+            WriteModelsAndProgram(
+                consumer,
+                models: """
+                using System.Runtime.Serialization;
+                using System.Text.Json.Serialization;
+                using OpenSerializers.Json;
+
+                namespace Consumer;
+
+                [DataContract]
+                public sealed class SimpleDto
+                {
+                    [DataMember]
+                    public string Name { get; init; } = "";
+                }
+
+                [OpenJsonSerializerContext]
+                public partial class ConsumerJsonContext : JsonSerializerContext;
+                """,
+                program: """
+                Console.WriteLine("never");
+                """
+            );
+
+            var build = _feed.Dotnet(consumer, "build --nologo");
+            await Assert.That(build.ExitCode).IsNotEqualTo(0).Because($"Case {name} must fail:\n{build.Output}");
+            await Assert
+                .That(build.Output)
+                .Contains("OSJ0006")
+                .Because($"Case {name} must report OSJ0006:\n{build.Output}");
+        }
+    }
+
+    [Test]
+    public async Task Changing_Using_item_invalidates_fingerprint_and_regenerates()
+    {
+        var consumer = _feed.CreateConsumer("ConsumerUsingFingerprint");
+        File.WriteAllText(
+            Path.Combine(consumer, "Models.cs"),
+            """
+            using System.Runtime.Serialization;
+            using System.Text.Json.Serialization;
+            using OpenSerializers.Json;
+
+            namespace Alpha
+            {
+                [DataContract]
+                public sealed class TargetDto
+                {
+                    [DataMember]
+                    public required string Value { get; init; }
+                }
+            }
+
+            namespace Beta
+            {
+                [DataContract]
+                public sealed class TargetDto
+                {
+                    [DataMember]
+                    public required string Value { get; init; }
+                }
+            }
+
+            namespace Consumer
+            {
+                [DataContract]
+                public sealed class EnvelopeDto
+                {
+                    [DataMember]
+                    public required TargetAlias Item { get; init; }
+                }
+
+                [OpenJsonSerializerContext]
+                public partial class ConsumerJsonContext : JsonSerializerContext;
+            }
+            """
+        );
+        File.WriteAllText(
+            Path.Combine(consumer, "Program.cs"),
+            """
+            Console.WriteLine("ok-using-fp");
+            """
+        );
+
+        var propsPath = Path.Combine(consumer, "Directory.Build.props");
+        File.WriteAllText(
+            propsPath,
+            """
+            <Project>
+              <ItemGroup>
+                <Using Include="Alpha.TargetDto" Alias="TargetAlias" />
+              </ItemGroup>
+            </Project>
+            """
+        );
+
+        var build1 = _feed.Dotnet(consumer, "build --nologo");
+        await Assert.That(build1.ExitCode).IsEqualTo(0).Because(build1.Output);
+        var generated1 = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single();
+        await Assert.That(File.ReadAllText(generated1)).Contains("global::Alpha.TargetDto");
+
+        File.WriteAllText(
+            propsPath,
+            """
+            <Project>
+              <ItemGroup>
+                <Using Include="Beta.TargetDto" Alias="TargetAlias" />
+              </ItemGroup>
+            </Project>
+            """
+        );
+
+        const string SKIP_GENERATE =
+            "Skipping target \"OpenJson_GenerateContexts\" because all output files are up-to-date";
+        var build2 = _feed.Dotnet(consumer, "build -v:n --nologo");
+        await Assert.That(build2.ExitCode).IsEqualTo(0).Because(build2.Output);
+        await Assert.That(build2.Output).DoesNotContain(SKIP_GENERATE).Because(build2.Output);
+        var generated2 = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories).Single();
+        await Assert.That(File.ReadAllText(generated2)).Contains("global::Beta.TargetDto");
     }
 }
 

@@ -5,6 +5,19 @@ of the conversion.
 
 ## Unreleased
 
+### Added (explicit-root API)
+
+- Added `JsonSerializableRootCollector.Collect(Compilation, IReadOnlyList<ITypeSymbol>)` and
+  `JsonSerializableRootCollector.Collect(Compilation, IReadOnlyList<ITypeSymbol>, DiscoveryOptions?)`
+  to walk only an explicit root set without requiring `[OpenJsonSerializerContext]` or scanning
+  unused `[DataContract]` types in the compilation (OpenSerializers#2).
+- Added `OSJ0010` error diagnostics for unusable explicit roots, `OSJ0004` error diagnostics for
+  explicit open generics (top-level or nested), bounded constructed-type nesting depth with
+  iterative `O(V+E)` framework-graph reachability, keyword identifier escaping and C# identifier
+  validation, explicit `\n` line endings in `OpenJsonContextSourceEmitter`, and
+  `DiscoveredContext.EmitJsonSerializerContextBase` so the synthetic `OpenJsonSerializerContext`
+  declares `: global::System.Text.Json.Serialization.JsonSerializerContext`.
+
 ### Changed (first surface)
 
 - Tests migrated from xunit to TUnit 1.76.45 on Microsoft.Testing.Platform (`global.json` selects

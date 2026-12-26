@@ -55,18 +55,19 @@ Consuming projects can configure build-time root discovery with MSBuild properti
 
 ## Diagnostics
 
-`OSJ0001`–`OSJ0009` are MSBuild/task diagnostics emitted during discovery, generation, or packing (`OSJ0005` is reserved and unused). `OSJ0001`–`OSJ0006` and `OSJ0009` are emitted as message prefixes (not MSBuild diagnostic codes, so `<NoWarn>` and `<WarningsAsErrors>` cannot filter them by ID); `OSJ0007` and `OSJ0008` are emitted as MSBuild `<Error Code="..." />` codes:
+`OSJ0001`–`OSJ0010` are discovery/task diagnostics emitted during attribute-based or explicit-root discovery, generation, or packing (`OSJ0005` is reserved and unused). `OSJ0001`–`OSJ0006`, `OSJ0009`, and `OSJ0010` are emitted as message prefixes (not MSBuild diagnostic codes, so `<NoWarn>` and `<WarningsAsErrors>` cannot filter them by ID); `OSJ0007` and `OSJ0008` are emitted as MSBuild `<Error Code="..." />` codes:
 
 | ID | Severity | Meaning |
 | --- | --- | --- |
 | `OSJ0001` | Info | `OpenJsonSerializerContextAttribute` was not found in referenced assemblies, or no `[OpenJsonSerializerContext]` type was found in the project. |
 | `OSJ0002` | Warning | An `[OpenJsonSerializerContext]` type was found, but no `[DataContract]` types were discovered in the compilation. |
 | `OSJ0003` | Error | A type marked `[OpenJsonSerializerContext]` is not declared `partial` or does not derive from `System.Text.Json.Serialization.JsonSerializerContext`. |
-| `OSJ0004` | Warning | One or more open generic `[DataContract]` types (concrete or abstract) were skipped as roots because open generics cannot be STJ roots. Closed instantiations reached through members or derived types are still registered. Controlled by `OpenJsonWarnOpenGenerics`. |
-| `OSJ0006` | Error | The `GenerateOpenJsonSerializerContexts` MSBuild task failed unexpectedly, or valid contexts were discovered without writing any generated source file. |
+| `OSJ0004` | Warning / Error | One or more open generic `[DataContract]` types (concrete or abstract) were skipped as roots because open generics cannot be STJ roots. Closed instantiations reached through members or derived types are still registered. Controlled by `OpenJsonWarnOpenGenerics` in attribute discovery; always reported as an **Error** when passed directly to `Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)`. |
+| `OSJ0006` | Error | The `GenerateOpenJsonSerializerContexts` MSBuild task failed unexpectedly, received invalid `<Using>` item metadata or syntax, or discovered valid contexts without writing any generated source file. |
 | `OSJ0007` | Error | The task assembly `OpenSerializers.Json.Tasks.dll` was not found at `$(OpenJson_TaskAssembly)` during a consumer build. |
 | `OSJ0008` | Error | `OpenSerializers.Json.Tasks.dll` was missing when packing `OpenSerializers.Json`. Build `OpenSerializers.Json.Tasks` (`net10.0`) before packing, or pack without `NoBuild`. |
 | `OSJ0009` | Warning | Generic `[DataContract]` inheritance (`Derived<T> : Base<T>`) shares type-argument identity with a generic `[DataContract]` base, which can cause STJ source generation to fail with `CS0102` (duplicate nested accessor types). Prefer composition or flattened types; closed constructions of both types are still registered. |
+| `OSJ0010` | Error | A root cannot be serialized as a System.Text.Json root: reported by the explicit-root `Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)` API for unusable roots (null entry, `object`, `void`, `dynamic`, ref-like struct, unresolved error type, static class, delegate, bare type parameter, pointer, function pointer, non-collection interface, abstract type, file-local or inaccessible type, invalid C# identifier, or a graph referencing a non-JSON framework type such as `IFormFile` or `Stream`), and by both explicit-root and attribute-based discovery (`CollectRoots` / `WalkQueuedRoots`) when a reachable type is file-local, inaccessible, has an invalid C# identifier, is a pointer, function pointer, `dynamic`, or unformattable type, or exceeds the constructed-type nesting depth (`32`), node limit (`256`), per-definition constructed-instance cap (`256`), or total reachable-type cap (`4096`). |
 
 ## Build
 

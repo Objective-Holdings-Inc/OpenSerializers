@@ -4,6 +4,7 @@ using Microsoft.Build.Framework;
 using Microsoft.Build.Utilities;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using OpenSerializers.Json.Discovery;
 using Task = Microsoft.Build.Utilities.Task;
 
@@ -31,6 +32,14 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
         Justification = "MSBuild task items are ITaskItem[]."
     )]
     public ITaskItem[] ReferencePaths { get; set; } = [];
+
+    /// <summary>MSBuild Using items from the consuming project (global usings, aliases, and static imports).</summary>
+    [SuppressMessage(
+        "Performance",
+        "CA1819:Properties should not return arrays",
+        Justification = "MSBuild task items are ITaskItem[]."
+    )]
+    public ITaskItem[] Usings { get; set; } = [];
 
     /// <summary>Directory under obj/ that receives <c>*.OpenJson.g.cs</c> and the stamp file.</summary>
     [Required]
@@ -73,18 +82,21 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
             Directory.CreateDirectory(OutputDirectory);
 
             var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(ParseLangVersion(LangVersion));
-            var trees = new List<SyntaxTree>
+            if (!TryBuildGlobalUsingsSource(Usings, parseOptions, out var globalUsingsSource))
             {
-                // SDK ImplicitUsings live in obj/*.GlobalUsings.g.cs, which is often
-                // not yet in @(Compile) when this target runs BeforeCompile.
-                // Without these, List<T> / IReadOnlyList<T> members are ErrorType
-                // and never become JSON roots — consumers then add csproj flags.
-                CSharpSyntaxTree.ParseText(
-                    DISCOVERY_IMPLICIT_USINGS,
-                    parseOptions,
-                    path: "__OpenJson_ImplicitUsings.cs"
-                ),
-            };
+                DeleteStamp(OutputDirectory);
+                return false;
+            }
+
+            var trees = new List<SyntaxTree>();
+            if (globalUsingsSource.Length > 0)
+            {
+                // SDK ImplicitUsings and <Using> items live in obj/*.GlobalUsings.g.cs, which is
+                // often not yet in @(Compile) when this target runs BeforeCompile.
+                trees.Add(
+                    CSharpSyntaxTree.ParseText(globalUsingsSource, parseOptions, path: "__OpenJson_ImplicitUsings.cs")
+                );
+            }
             foreach (var item in CompileFiles)
             {
                 var path = item.ItemSpec;
@@ -246,15 +258,85 @@ public sealed class GenerateOpenJsonSerializerContexts : Task
 
     private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
-    private const string DISCOVERY_IMPLICIT_USINGS = """
-        global using System;
-        global using System.Collections.Generic;
-        global using System.IO;
-        global using System.Linq;
-        global using System.Net.Http;
-        global using System.Threading;
-        global using System.Threading.Tasks;
-        """;
+    private bool TryBuildGlobalUsingsSource(ITaskItem[] usings, CSharpParseOptions parseOptions, out string source)
+    {
+        if (usings.Length == 0)
+        {
+            source = string.Empty;
+            return true;
+        }
+
+        var lines = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in usings)
+        {
+            var target = item.ItemSpec?.Trim() ?? string.Empty;
+            var alias = item.GetMetadata("Alias")?.Trim() ?? string.Empty;
+            var isStatic = string.Equals(
+                item.GetMetadata("Static")?.Trim(),
+                "true",
+                StringComparison.OrdinalIgnoreCase
+            );
+
+            if (target.Length == 0 || HasDisallowedUsingText(target) || HasDisallowedUsingText(alias))
+            {
+                Log.LogError("OSJ0006: Invalid <Using> item metadata for OpenJson discovery.");
+                source = string.Empty;
+                return false;
+            }
+
+            if (alias.Length > 0 && isStatic)
+            {
+                Log.LogError("OSJ0006: A <Using> item cannot specify both Alias and Static=true.");
+                source = string.Empty;
+                return false;
+            }
+
+            var line =
+                alias.Length > 0 ? $"global using {alias} = {target};"
+                : isStatic ? $"global using static {target};"
+                : $"global using {target};";
+
+            var tree = CSharpSyntaxTree.ParseText(line, parseOptions);
+            var root = tree.GetRoot();
+            if (
+                tree.GetDiagnostics().Any(static d => d.Severity == DiagnosticSeverity.Error)
+                || root is not CompilationUnitSyntax { Members.Count: 0, Usings.Count: 1 }
+            )
+            {
+                Log.LogError("OSJ0006: Invalid <Using> directive syntax for OpenJson discovery.");
+                source = string.Empty;
+                return false;
+            }
+
+            lines.Add(line);
+        }
+
+        var ordered = lines.OrderBy(static l => l, StringComparer.Ordinal).ToList();
+        source = string.Join("\n", ordered);
+        return true;
+    }
+
+    private static bool HasDisallowedUsingText(string value)
+    {
+        if (
+            value.Contains("//", StringComparison.Ordinal)
+            || value.Contains("/*", StringComparison.Ordinal)
+            || value.Contains("*/", StringComparison.Ordinal)
+        )
+        {
+            return true;
+        }
+
+        foreach (var ch in value)
+        {
+            if (char.IsControl(ch) || ch is ';' or '{' or '}' or '#' or '"' or '\'')
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static OpenGenericWarningMode ParseOpenGenericWarningMode(string? value)
     {

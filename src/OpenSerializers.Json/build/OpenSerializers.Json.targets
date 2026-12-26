@@ -75,6 +75,7 @@
       <_OpenJson_FingerprintLines Remove="@(_OpenJson_FingerprintLines)" />
       <_OpenJson_CompileForFingerprint Include="@(Compile)" Condition="!$([System.String]::Copy('%(Identity)').EndsWith('.OpenJson.g.cs'))" />
       <_OpenJson_FingerprintLines Include="LangVersion=$(LangVersion)" />
+      <_OpenJson_FingerprintLines Include="ImplicitUsings=$(ImplicitUsings)" />
       <_OpenJson_FingerprintLines Include="EmitArrays=$(OpenJsonEmitArrays)" />
       <_OpenJson_FingerprintLines Include="EmitList=$(OpenJsonEmitList)" />
       <_OpenJson_FingerprintLines Include="EmitDeclaredCollections=$(OpenJsonEmitDeclaredCollections)" />
@@ -85,6 +86,7 @@
       <_OpenJson_FingerprintLines Include="@(ReferencePath->'Ref=%(FullPath)')" />
       <_OpenJson_FingerprintLines Include="@(ReferencePathWithRefAssemblies->'RefAsm=%(FullPath)')" />
       <_OpenJson_FingerprintLines Include="@(RuntimeCopyLocalItems->'CopyLocal=%(FullPath)')" Condition="'@(RuntimeCopyLocalItems)' != ''" />
+      <_OpenJson_FingerprintLines Include="@(Using->'Using=%(Identity)|Alias=%(Alias)|Static=%(Static)')" Condition="'@(Using)' != ''" />
     </ItemGroup>
     <WriteLinesToFile File="$(OpenJson_InputsFile)" Lines="@(_OpenJson_FingerprintLines)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
   </Target>
@@ -107,7 +109,7 @@
       <_OpenJson_References Include="@(ReferencePathWithRefAssemblies)" />
       <_OpenJson_References Include="@(RuntimeCopyLocalItems)" Condition="'@(RuntimeCopyLocalItems)' != ''" />
     </ItemGroup>
-    <GenerateOpenJsonSerializerContexts CompileFiles="@(Compile)" ReferencePaths="@(_OpenJson_References)" OutputDirectory="$(OpenJson_GeneratedDir)" LangVersion="$(LangVersion)" IncludeArrays="$(OpenJsonEmitArrays)" IncludeList="$(OpenJsonEmitList)" IncludeDeclaredCollectionInterfaces="$(OpenJsonEmitDeclaredCollections)" IncludeDictionaries="$(OpenJsonEmitDictionaries)" WarnOpenGenerics="$(OpenJsonWarnOpenGenerics)">
+    <GenerateOpenJsonSerializerContexts CompileFiles="@(Compile)" ReferencePaths="@(_OpenJson_References)" Usings="@(Using)" OutputDirectory="$(OpenJson_GeneratedDir)" LangVersion="$(LangVersion)" IncludeArrays="$(OpenJsonEmitArrays)" IncludeList="$(OpenJsonEmitList)" IncludeDeclaredCollectionInterfaces="$(OpenJsonEmitDeclaredCollections)" IncludeDictionaries="$(OpenJsonEmitDictionaries)" WarnOpenGenerics="$(OpenJsonWarnOpenGenerics)">
       <Output TaskParameter="GeneratedFiles" ItemName="OpenJsonGenerated" />
     </GenerateOpenJsonSerializerContexts>
     <ItemGroup>
