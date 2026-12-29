@@ -16,6 +16,81 @@ public sealed class RunFolderTests
     }
 
     [Test]
+    [Arguments("..")]
+    [Arguments(".")]
+    [Arguments("../../etc")]
+    [Arguments("../../artifacts-x")]
+    [Arguments("../package-tests-x")]
+    [Arguments("/etc")]
+    public async Task CreateUnderArtifacts_refuses_a_leaf_that_escapes_or_equals_the_package_tests_folder(string leaf)
+    {
+        var repoRoot = PackageFeedFixture.FindRepoRoot();
+
+        var act = () => RunFolder.CreateUnderArtifacts(repoRoot, leaf);
+
+        var exception = await Assert.That(act).Throws<InvalidOperationException>();
+        await Assert.That(exception!.Message).Contains("package-tests");
+    }
+
+    [Test]
+    [Arguments("artifacts")]
+    [Arguments("package-tests")]
+    [Arguments("run-folder")]
+    public async Task Dispose_refuses_to_delete_when_a_path_segment_is_a_symbolic_link(string linkedSegment)
+    {
+        var sandbox = Path.Combine(
+            PackageFeedFixture.FindRepoRoot(),
+            "artifacts",
+            "package-tests",
+            $"symlink-test-{Guid.NewGuid().ToString("N")}"
+        );
+        var fakeRepo = Path.Combine(sandbox, "repo");
+        var outside = Path.Combine(sandbox, "outside");
+        Directory.CreateDirectory(fakeRepo);
+        Directory.CreateDirectory(outside);
+
+        try
+        {
+            var deleteCalled = false;
+            var folder = new RunFolder(fakeRepo, _ => deleteCalled = true);
+            var leafName = Path.GetFileName(folder.Path);
+
+            if (string.Equals(linkedSegment, "artifacts", StringComparison.Ordinal))
+            {
+                var artifactsDir = Path.Combine(fakeRepo, "artifacts");
+                Directory.Delete(artifactsDir, recursive: true);
+                Directory.CreateDirectory(Path.Combine(outside, "package-tests", leafName));
+                Directory.CreateSymbolicLink(artifactsDir, outside);
+            }
+            else if (string.Equals(linkedSegment, "package-tests", StringComparison.Ordinal))
+            {
+                var packageTestsDir = Path.Combine(fakeRepo, "artifacts", "package-tests");
+                Directory.Delete(packageTestsDir, recursive: true);
+                Directory.CreateDirectory(Path.Combine(outside, leafName));
+                Directory.CreateSymbolicLink(packageTestsDir, outside);
+            }
+            else
+            {
+                Directory.Delete(folder.Path, recursive: true);
+                Directory.CreateSymbolicLink(folder.Path, outside);
+            }
+
+            var act = folder.Dispose;
+
+            var exception = await Assert.That(act).Throws<InvalidOperationException>();
+            await Assert.That(exception!.Message).Contains("symbolic link");
+            await Assert.That(deleteCalled).IsFalse();
+        }
+        finally
+        {
+            if (Directory.Exists(sandbox))
+            {
+                Directory.Delete(sandbox, recursive: true);
+            }
+        }
+    }
+
+    [Test]
     public async Task Dispose_deletes_the_folder_and_its_content()
     {
         var folder = new RunFolder(PackageFeedFixture.FindRepoRoot());

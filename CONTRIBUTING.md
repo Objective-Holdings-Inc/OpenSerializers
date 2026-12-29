@@ -19,7 +19,7 @@ before you open a pull request.
 2. Build and test: `dotnet tool restore`, `dotnet csharpier check .`, `dotnet build`, `dotnet test`.
 3. Public API changes update `PublicAPI.Unshipped.txt` in the same change. `OSJ` ids are
    MSBuild/task diagnostics, not Roslyn analyzer releases.
-4. Set `git config user.email noreply@objective.holdings` in your clone before the first commit;
+4. Set `git config user.email noreply@git.objective.holdings` in your clone before the first commit;
    no personal address appears in a commit or a file.
 5. Product, tenant and personal names never appear in files or commit messages: set
    `OS_BANNED_TERMS` to the maintainers' pattern and run `dotnet Scripts/BannedTerms.cs`.

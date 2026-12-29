@@ -88,8 +88,8 @@ first.
     target `net10.0` and the package multi-targets `net10.0;net11.0`.
 12. **No product, tenant or personal names** in files, tests or commit messages
     (`dotnet Scripts/BannedTerms.cs`; the pattern comes from `OS_BANNED_TERMS`).
-13. **Commit identity.** Author and committer email is `noreply@objective.holdings` (name
-    unchanged), set repo-locally with `git config user.email noreply@objective.holdings` before
+13. **Commit identity.** Author and committer email is `noreply@git.objective.holdings` (name
+    unchanged), set repo-locally with `git config user.email noreply@git.objective.holdings` before
     the first commit. No personal address appears in a commit or a file.
 14. **No secrets** in the repository, ever. The registry key lives only in the protected
     environment of the release train of OpenTransport.NET, in no repository secret here; agents never
