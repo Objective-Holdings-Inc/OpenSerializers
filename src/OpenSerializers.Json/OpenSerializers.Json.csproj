@@ -1,3 +1,8 @@
+<!--
+  Copyright (c) 2026 Objective Holdings Inc.
+  SPDX-License-Identifier: LicenseRef-Objective-Holdings-SAL-1.0
+  Source-available, not open source. Use is subject to LICENSE.md in the repository root.
+-->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
@@ -10,7 +15,7 @@
     <AssemblyName>OpenSerializers.Json</AssemblyName>
     <IsAotCompatible>true</IsAotCompatible>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageTags>json;system.text.json;source-generator;datacontract;aot;serialization</PackageTags>
+    <PackageTags>json;system.text.json;source-generator;datacontract;aot;serialization;source-available</PackageTags>
     <!-- CRITICAL: keep path values on one line (no leading whitespace). -->
     <BuildTaskProject>$(MSBuildThisFileDirectory)..\OpenSerializers.Json.Tasks\OpenSerializers.Json.Tasks.csproj</BuildTaskProject>
     <BuildTaskOutputDir>$(MSBuildThisFileDirectory)..\OpenSerializers.Json.Tasks\bin\$(Configuration)\net10.0\</BuildTaskOutputDir>
@@ -24,6 +29,7 @@
     <None Include="build\OpenSerializers.Json.targets" Pack="true" PackagePath="build/OpenSerializers.Json.targets" />
     <None Include="..\..\README.md" Pack="true" PackagePath="README.md" PackageCopyToOutput="false" />
     <None Include="..\..\RELEASE_NOTES.md" Pack="true" PackagePath="RELEASE_NOTES.md" />
+    <None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />

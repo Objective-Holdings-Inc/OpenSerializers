@@ -1,6 +1,6 @@
 ---
-lockVersion: 2
-date: 2026-12-06
+lockVersion: 3
+date: 2026-12-13
 owner: the owner
 built: false
 ---
@@ -27,10 +27,10 @@ exactly that name.
 - Guard: `tests/OpenSerializers.Json.Tests/ArchitectureTests.cs::NoReferenceToAnyProductProject`
 - Status: LOCKED
 
-### D2. MIT, private until the owner says public
+### D2. Source-available licence, private until the owner says public
 
-- Decision: MIT licence; the repository stays private and nothing is published until the owner
-  says so.
+- Decision: the Objective Holdings Source-Available License 1.0 (`LICENSE.md`; C3); the repository stays private and
+  nothing is published until the owner says so.
 - Owner words: "licence MIT for all of these repos"; "Your repo stays PRIVATE until [the owner] says
   public" (relayed, 2026-11-30 and 2026-12-01)
 - Date: 2026-11-30
@@ -112,3 +112,10 @@ exactly that name.
 - Owner instruction: owner decision, 2026-12-06: `lockVersion` moves once, at publication, with every change accepted since the last bump (lockVersion 1, 2026-12-04); and no personal names in files.
 - Change: `lockVersion` 1 to 2: publication bump, no normative change since lockVersion 1. The text of D1 to D6 is unchanged except that a personal name inside the owner words of D2 is replaced by `[the owner]`. Not included: the first surface (771857c: the `OSJ0004` diagnostic for abstract open generics, TUnit, package test hygiene) and the removal of FluentAssertions with the package gate (869a880, the owner decision of 2026-12-06 that no repository takes a commercial or community-licensed test dependency, and the ban of the three JsonSchema.Net packages, OpenSerializers-archive#23) change no decision D1 to D6; each is a rule of `AGENTS.md` and the gate script, not a decision of this lock.
 - Evidence: none to run: no test pins `lockVersion`, and the guards of D1 to D6 are unchanged.
+
+### C3. Source-available licence
+
+- Date: 2026-12-13
+- Owner instruction: owner decision, 2026-12-13, verbatim: "Update all of our OSS licensing so that copy left (ie forking into new libraries or personal use is expressly forbidden and all use by any company over $30 million in gross revenue requires a license. Everyone else is free to use until that point. Contributions welcome." and "Push everything. The quitclaim can come later."
+- Change: D2 now names the Objective Holdings Source-Available License 1.0 (`LICENSE.md`) instead of MIT; its owner words stay as the record of the earlier decision. Releases and revisions before the effective date of the new licence stay available under MIT for those releases and revisions (LICENSE.md, Section 14.2). `lockVersion` 2 to 3: this change edits the text of a decision, so it does not wait for the publication bump.
+- Evidence: none to run: no test pins `lockVersion`, and the guard of D2 (`Scripts/BannedTerms.cs::exists`) is unchanged apart from its file header.

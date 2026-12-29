@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Objective Holdings Inc.
+# SPDX-License-Identifier: LicenseRef-Objective-Holdings-SAL-1.0
+# Source-available, not open source. Use is subject to LICENSE.md in the repository root.
 # Self-check of Scripts/BannedPackages.cs. It builds throwaway git repositories under a temporary folder, one per
 # case, runs the gate in each and checks its exit code and its file:line output: every banned id is a hit (exit 1),
 # a clean repository passes (exit 0) and a folder that is not a git repository is a usage error (exit 2).

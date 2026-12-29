@@ -1,4 +1,15 @@
 #!/usr/bin/env dotnet
+// Copyright (c) 2026 Objective Holdings Inc.
+// SPDX-License-Identifier: LicenseRef-Objective-Holdings-SAL-1.0
+// Source-available, not open source. Use is subject to LICENSE.md in the repository root.
+// Fails when a tracked project file, package lock or file-based app names a banned package: a
+// commercial or community-licensed dependency that must never be referenced. No secret or private
+// pattern is involved, so CI runs it on every change. A project file is parsed as XML, so a reference
+// split over several lines, a ">" inside an attribute value, an Include list ("a;b"), either quote style and any
+// letter case of the element and attribute names are all found. A file that cannot be read as XML is an error. An id
+// that an MSBuild property or item list builds ("Fluent$(X)") is not evaluated and is not found.
+//   dotnet Scripts/BannedPackages.cs     exit 0 clean, 1 hit, 2 usage (git could not list the files, or a project
+//                                        file cannot be read as XML)
 // Fails when a tracked MSBuild file, nuspec, packages.config, package lock, global.json, dotnet-tools.json or
 // file-based app names a banned package: a commercial or community-licensed dependency that must never be
 // referenced. No secret or private pattern is involved, so CI runs it on every change.
