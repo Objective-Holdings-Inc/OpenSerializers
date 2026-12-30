@@ -17,6 +17,7 @@
         <Project Path="src/OpenSerializers.Json/OpenSerializers.Json.csproj" />
     </Folder>
     <Folder Name="/tests/">
+        <Project Path="tests/OpenSerializers.Json.AotSmoke/OpenSerializers.Json.AotSmoke.csproj" />
         <Project Path="tests/OpenSerializers.Json.Package.Tests/OpenSerializers.Json.Package.Tests.csproj" />
         <Project Path="tests/OpenSerializers.Json.Tests/OpenSerializers.Json.Tests.csproj" />
     </Folder>
