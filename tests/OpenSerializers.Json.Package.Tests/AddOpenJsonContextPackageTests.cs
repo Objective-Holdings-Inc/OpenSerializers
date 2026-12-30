@@ -205,10 +205,7 @@ public sealed class AddOpenJsonContextFeedFixture : IDisposable
         Directory.CreateDirectory(packagesPath);
 
         new XDocument(
-            new XElement(
-                "Project",
-                new XElement("PropertyGroup", new XElement("RestorePackagesPath", packagesPath))
-            )
+            new XElement("Project", new XElement("PropertyGroup", new XElement("RestorePackagesPath", packagesPath)))
         ).Save(Path.Combine(consumer, "Directory.Build.props"));
 
         new XDocument(
@@ -333,11 +330,8 @@ public sealed class AddOpenJsonContextFeedFixture : IDisposable
 
     private static void PackPackage(string repoRoot, string feed, string packageVersion)
     {
-        var normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repoRoot))
-            .ToUpperInvariant();
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalizedRoot)))[
-            ..16
-        ];
+        var normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repoRoot)).ToUpperInvariant();
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalizedRoot)))[..16];
         using var packMutex = new Mutex(initiallyOwned: false, name: "OpenSerializers.Pack." + hash);
         var acquired = false;
         try
@@ -347,9 +341,7 @@ public sealed class AddOpenJsonContextFeedFixture : IDisposable
                 acquired = packMutex.WaitOne(TimeSpan.FromMinutes(6));
                 if (!acquired)
                 {
-                    throw new TimeoutException(
-                        "Timed out waiting for the OpenSerializers pack mutex."
-                    );
+                    throw new TimeoutException("Timed out waiting for the OpenSerializers pack mutex.");
                 }
             }
             catch (AbandonedMutexException)
