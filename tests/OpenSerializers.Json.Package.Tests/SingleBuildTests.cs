@@ -119,6 +119,91 @@ public sealed class SingleBuildTests
         await Assert.That(File.ReadAllText(generated2.Single())).Contains("BarDto");
     }
 
+    // DESIGN-LOCK D3 guard: roots are emitted before CoreCompile and STJ emits serializers in one build.
+    [Test]
+    public async Task SerializersAreProducedInOneBuild()
+    {
+        var consumer = _feed.CreateConsumer("SingleBuildD3");
+        const string models = """
+            using System;
+            using System.Collections.Generic;
+            using System.Runtime.Serialization;
+            using System.Text.Json.Serialization;
+            using OpenSerializers.Json;
+
+            namespace Consumer;
+
+            [DataContract]
+            public sealed record OrderDto
+            {
+                [DataMember]
+                public required Guid Id { get; init; }
+
+                [DataMember]
+                public required List<OrderItemDto> Items { get; init; }
+
+                [DataMember]
+                public OrderItemDto[]? Extras { get; init; }
+            }
+
+            [DataContract]
+            public sealed record OrderItemDto
+            {
+                [DataMember]
+                public required string Sku { get; init; }
+
+                [DataMember]
+                public required int Quantity { get; init; }
+            }
+
+            [OpenJsonSerializerContext]
+            public partial class ConsumerJsonContext : JsonSerializerContext;
+            """;
+        const string program = """
+            using System;
+            using System.Collections.Generic;
+            using System.Text.Json;
+            using Consumer;
+
+            var options = new JsonSerializerOptions { TypeInfoResolver = ConsumerJsonContext.Default };
+            if (options.GetTypeInfo(typeof(OrderDto)) is null) throw new Exception("OrderDto missing");
+            if (options.GetTypeInfo(typeof(OrderItemDto)) is null) throw new Exception("OrderItemDto missing");
+            if (options.GetTypeInfo(typeof(List<OrderItemDto>)) is null) throw new Exception("List<OrderItemDto> missing");
+            if (options.GetTypeInfo(typeof(OrderItemDto[])) is null) throw new Exception("OrderItemDto[] missing");
+            var order = new OrderDto
+            {
+                Id = Guid.Parse("11111111-2222-3333-4444-555555555555"),
+                Items = [new OrderItemDto { Sku = "SKU-1", Quantity = 2 }],
+                Extras = [new OrderItemDto { Sku = "SKU-2", Quantity = 1 }],
+            };
+            var json = JsonSerializer.Serialize(order, options);
+            var roundTripped = JsonSerializer.Deserialize<OrderDto>(json, options)
+                ?? throw new Exception("round-trip returned null");
+            if (roundTripped.Id != order.Id || roundTripped.Items.Count != 1 || roundTripped.Extras?.Length != 1)
+            {
+                throw new Exception("round-trip mismatch");
+            }
+            Console.WriteLine("ok-d3");
+            """;
+        WriteModelsAndProgram(consumer, models: models, program: program);
+
+        await Assert.That(models).DoesNotContain("[JsonSerializable");
+
+        var build = _feed.Dotnet(consumer, "build --nologo");
+        await Assert.That(build.ExitCode).IsEqualTo(0).Because(build.Output);
+        await Assert.That(build.Output).DoesNotContain("SYSLIB1031").Because(build.Output);
+
+        var generated = Directory.GetFiles(consumer, "*.OpenJson.g.cs", SearchOption.AllDirectories);
+        await Assert.That(generated.Length).IsEqualTo(1).Because(build.Output);
+        var generatedText = File.ReadAllText(generated[0]);
+        await Assert.That(generatedText).Contains("OrderDto");
+        await Assert.That(generatedText).Contains("OrderItemDto");
+
+        var run = _feed.Dotnet(consumer, "run --no-build --nologo");
+        await Assert.That(run.ExitCode).IsEqualTo(0).Because(run.Output);
+        await Assert.That(run.Output).Contains("ok-d3").Because(run.Output);
+    }
+
     [Test]
     public async Task ListStarDto_with_EmitList_builds_without_SYSLIB1031()
     {
@@ -1607,17 +1692,48 @@ public sealed class PackageFeedFixture : IDisposable
         // Unique SemVer 2.0 prerelease: numeric identifiers cannot have leading zeros.
         PackageVersion = BaseVersion + "-pkg.a" + Guid.NewGuid().ToString("N")[..8];
 
-        // Single pack for the whole class. Sequential, and skip rebuild when CI already built Tasks.
+        // Single pack for the whole class. Serialized across test-host processes so concurrent
+        // packs cannot rebuild Tasks/bin while another module reads it.
         var jsonCsproj = Path.Combine(RepoRoot, "src/OpenSerializers.Json/OpenSerializers.Json.csproj");
         var taskDll = Path.Combine(
             RepoRoot,
             "src/OpenSerializers.Json.Tasks/bin/Release/net10.0/OpenSerializers.Json.Tasks.dll"
         );
-        var noBuild = File.Exists(taskDll) ? " --no-build" : string.Empty;
-        var pack = Dotnet(
-            RepoRoot,
-            $"pack \"{jsonCsproj}\" -c Release -m:1 -o \"{Feed}\" --nologo{noBuild} -p:Version={PackageVersion} -p:PackageVersion={PackageVersion}"
-        );
+        var normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(RepoRoot)).ToUpperInvariant();
+        var hash = Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(normalizedRoot))
+        )[..16];
+        using var packMutex = new Mutex(initiallyOwned: false, name: "OpenSerializers.Pack." + hash);
+        var acquired = false;
+        (int ExitCode, string Output) pack;
+        try
+        {
+            try
+            {
+                acquired = packMutex.WaitOne(TimeSpan.FromMinutes(6));
+                if (!acquired)
+                {
+                    throw new TimeoutException("Timed out waiting for the OpenSerializers pack mutex.");
+                }
+            }
+            catch (AbandonedMutexException)
+            {
+                acquired = true;
+            }
+
+            var noBuild = File.Exists(taskDll) ? " --no-build" : string.Empty;
+            pack = Dotnet(
+                RepoRoot,
+                $"pack \"{jsonCsproj}\" -c Release -m:1 -o \"{Feed}\" --nologo{noBuild} -p:Version={PackageVersion} -p:PackageVersion={PackageVersion}"
+            );
+        }
+        finally
+        {
+            if (acquired)
+            {
+                packMutex.ReleaseMutex();
+            }
+        }
         if (pack.ExitCode != 0)
         {
             throw new InvalidOperationException($"pack failed\n{pack.Output}");
@@ -1670,6 +1786,7 @@ public sealed class PackageFeedFixture : IDisposable
                 <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
               </packageSources>
               <packageSourceMapping>
+                <clear />
                 <packageSource key="local">
                   <package pattern="OpenSerializers.*" />
                 </packageSource>
