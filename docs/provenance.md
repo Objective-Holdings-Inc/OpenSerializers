@@ -6,7 +6,7 @@ MIT package **MinimalSerializers** at source commit
 history was carried over. The import is mechanical and byte for byte for every non-project
 source file, apart from the exclusions below. Later slices rename types and MSBuild
 properties; they are not byte-identical. The imported sources are relicensed under `LICENSE.md`, on the basis of the
-copyright assignment of <DATE — PLACEHOLDER, owner to fill>.
+copyright assignment of 2026-12-01.
 
 | Source path | Path here |
 | --- | --- |
