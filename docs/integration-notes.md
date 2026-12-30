@@ -145,3 +145,10 @@ call the explicit-root API above.
    `IOpenJsonSerializerContext` (`static abstract DefaultContext`), keeping the
    helper as a source-generated, Native AOT-clean path with no trim/AOT
    annotations.
+   - **Intentional breaking generic constraint:** `AddOpenJsonContext<TContext>`
+     now constrains `where TContext : JsonSerializerContext, IOpenJsonSerializerContext`.
+     `[OpenJsonSerializerContext]`-attributed partials implement
+     `IOpenJsonSerializerContext` automatically via the generator. Hand-written
+     `JsonSerializerContext` subclasses that do not implement
+     `IOpenJsonSerializerContext` fail to compile with `CS0311` until they add
+     `static JsonSerializerContext IOpenJsonSerializerContext.DefaultContext => Default;`.

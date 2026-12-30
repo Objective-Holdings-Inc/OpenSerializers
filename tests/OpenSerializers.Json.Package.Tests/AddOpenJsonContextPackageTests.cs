@@ -333,25 +333,29 @@ public sealed class AddOpenJsonContextFeedFixture : IDisposable
 
     private static void PackPackage(string repoRoot, string feed, string packageVersion)
     {
-        var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(repoRoot));
-        var mutexName = "OpenSerializers_Pack_" + Convert.ToHexString(hashBytes, 0, 8);
-        using var mutex = new Mutex(initiallyOwned: false, name: mutexName);
+        var normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repoRoot))
+            .ToUpperInvariant();
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalizedRoot)))[
+            ..16
+        ];
+        using var packMutex = new Mutex(initiallyOwned: false, name: "OpenSerializers.Pack." + hash);
         var acquired = false;
         try
         {
             try
             {
-                acquired = mutex.WaitOne(TimeSpan.FromMinutes(4));
+                acquired = packMutex.WaitOne(TimeSpan.FromMinutes(6));
+                if (!acquired)
+                {
+                    throw new TimeoutException(
+                        "Timed out waiting for the OpenSerializers pack mutex."
+                    );
+                }
             }
             catch (AbandonedMutexException)
             {
                 // Previous holder terminated unexpectedly; ownership transferred to this thread.
                 acquired = true;
-            }
-
-            if (!acquired)
-            {
-                throw new TimeoutException($"Timed out waiting for pack mutex '{mutexName}'.");
             }
 
             var jsonCsproj = Path.Combine(repoRoot, "src", "OpenSerializers.Json", "OpenSerializers.Json.csproj");
@@ -378,7 +382,7 @@ public sealed class AddOpenJsonContextFeedFixture : IDisposable
         {
             if (acquired)
             {
-                mutex.ReleaseMutex();
+                packMutex.ReleaseMutex();
             }
         }
     }
