@@ -121,13 +121,19 @@ call the explicit-root API above.
 
 ## Open questions for the owner
 
-1. Does OpenEndpoints REST still need STJ at all, given D10's accepted
-   OpenTransport.Serialization path?
-2. Who emits the STJ `JsonSerializerContext` partial when roots come from
-   OpenEndpoints: this emitter, or the OpenEndpoints generator calling
-   `Emit`?
-3. Catalog reader: is the catalog JSON a DataContract graph, and should it
-   live on this STJ path indefinitely?
+1. **Resolved (2026-12-29) — OpenEndpoints (Option A):** DTO projects declare
+   `[OpenJsonSerializerContext]` and wire `options.AddOpenJsonContext<T>()`
+   (zero-reflection). `OpenEndpoints` takes no `OpenSerializers.Json` package
+   or MSBuild-task dependency, and its generated REST handlers stay on
+   `OpenTransport.Serialization`.
+2. **Resolved (2026-12-29) — Explicit-root `Collect` / emitter ownership:**
+   Under Option A, `OpenEndpoints` does not call `OpenSerializers.Json`.
+   `Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)` stays available in
+   `OpenSerializers.Json.Discovery` for callers that already hold explicit root
+   sets, with no active `OpenEndpoints` caller under this ruling.
+3. **Resolved (2026-12-29) — OpenTransport:** `"Not at all"` — no
+   `OpenSerializers` involvement with `OpenTransport` DTOs; `OpenTransport` D10
+   stands unchanged.
 4. **Resolved:** Abstract open generic DataContracts report `OSJ0004` warning
    in attribute discovery (test
    `Abstract_open_generic_datacontract_warns_osj0004_and_closed_derived_type_stays_a_root`).
