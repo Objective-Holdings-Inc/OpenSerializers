@@ -134,6 +134,8 @@ call the explicit-root API above.
    In the explicit-root API (`Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)`),
    any open generic (abstract or concrete, top-level or nested) reports
    `OSJ0004` as an **Error** so explicit roots are never silently skipped.
-5. `AddOpenJsonContext` stays reflection-based (AOT A1). Keep it as a
-   convenience for non-AOT hosts, or remove it once every consumer inserts
-   the context instance?
+5. **Resolved (2026-12-29):** `AddOpenJsonContext<TContext>` is no longer
+   reflection-based. Generated `[OpenJsonSerializerContext]` partials implement
+   `IOpenJsonSerializerContext` (`static abstract DefaultContext`), keeping the
+   helper as a source-generated, Native AOT-clean path with no trim/AOT
+   annotations.

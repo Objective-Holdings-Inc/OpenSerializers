@@ -60,13 +60,30 @@ public static class OpenJsonContextSourceEmitter
         }
 
         sb.Append(context.Accessibility).Append(" partial class ").Append(context.TypeName);
-        if (context.EmitJsonSerializerContextBase)
+        if (context.EmitJsonSerializerContextBase && context.EmitOpenJsonContextInterface)
+        {
+            sb.Append(
+                " : global::System.Text.Json.Serialization.JsonSerializerContext, global::OpenSerializers.Json.IOpenJsonSerializerContext"
+            );
+        }
+        else if (context.EmitJsonSerializerContextBase)
         {
             sb.Append(" : global::System.Text.Json.Serialization.JsonSerializerContext");
+        }
+        else if (context.EmitOpenJsonContextInterface)
+        {
+            sb.Append(" : global::OpenSerializers.Json.IOpenJsonSerializerContext");
         }
 
         sb.Append('\n');
         sb.Append("{\n");
+        if (context.EmitOpenJsonContextInterface)
+        {
+            sb.Append(
+                "    static global::System.Text.Json.Serialization.JsonSerializerContext global::OpenSerializers.Json.IOpenJsonSerializerContext.DefaultContext => Default;\n"
+            );
+        }
+
         sb.Append("}\n");
         return sb.ToString();
     }

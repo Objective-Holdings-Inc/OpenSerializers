@@ -15,20 +15,18 @@ file is the inventory that slice replaces.
 
 | Package | Native AOT | Evidence |
 | --- | --- | --- |
-| `OpenSerializers.Json` (runtime attribute + options helper) | compatible with annotated remainder A1 | `IsAotCompatible=true`; trim/AOT/single-file analyzers on; build 0/0 |
+| `OpenSerializers.Json` (runtime attribute + options helper) | compatible (no reflection remainders) | `IsAotCompatible=true`; trim/AOT/single-file analyzers on; A1 eliminated via `IOpenJsonSerializerContext` |
 | `OpenSerializers.Json.Discovery` | **not a runtime package** | `IsAotCompatible=false`; AOT/trim/single-file analyzers off (MSBuild + Roslyn walk) |
 | `OpenSerializers.Json.Tasks` | **not a runtime package** | `IsAotCompatible=false`; AOT/trim/single-file analyzers off (task host `net10.0`) |
 | STJ-generated serializers from `*.OpenJson.g.cs` | compatible when the consumer uses the generated context | roots are closed `[JsonSerializable]` types; STJ source-gen emits AOT-friendly `JsonTypeInfo` |
 
 ## Recorded paths
 
-| Id | Where | Why it remains | Replacement |
+| Id | Where | Status | Resolution |
 | --- | --- | --- | --- |
-| A1 | `JsonSerializerOptionsExtensions.AddOpenJsonContext<TContext>` | reads `TContext.Default` by reflection (`Type.GetProperty`) so a generated context can be inserted without the caller constructing it | insert a `JsonSerializerContext` instance the caller already holds onto `JsonSerializerOptions.TypeInfoResolverChain`. Public surface is unchanged in this conversion (rename only). |
+| A1 | `JsonSerializerOptionsExtensions.AddOpenJsonContext<TContext>` | **Eliminated (2026-12-29)** | Generated `[OpenJsonSerializerContext]` partials implement `IOpenJsonSerializerContext` (`static abstract JsonSerializerContext DefaultContext { get; }`), so `AddOpenJsonContext<TContext>` reads `TContext.DefaultContext` statically with zero reflection or `RequiresUnreferencedCode`/`RequiresDynamicCode` annotations. |
 
-A1 is annotated `RequiresUnreferencedCode` and `RequiresDynamicCode`, and `TContext`
-is marked `DynamicallyAccessedMembers(PublicProperties)`. An AOT host that calls
-the helper will fail trim analysis until it switches to the direct insert.
+No reflection-based runtime paths remain in `OpenSerializers.Json`.
 
 ## What was not measured here
 
