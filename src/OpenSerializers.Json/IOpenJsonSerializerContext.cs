@@ -13,5 +13,5 @@ namespace OpenSerializers.Json;
 public interface IOpenJsonSerializerContext
 {
     /// <summary>Gets the source-generated singleton context instance.</summary>
-    static abstract JsonSerializerContext DefaultContext { get; }
+    public static abstract JsonSerializerContext DefaultContext { get; }
 }

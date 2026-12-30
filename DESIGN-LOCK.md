@@ -64,12 +64,17 @@ exactly that name.
 - Owner words: "JSON serializers are DISCOVERED AUTOMATICALLY from the endpoint graph, nothing
   declared by the user, no manual JsonSerializable lists" (ruling of 2026-12-01 for JSON AOT in
   OpenEndpoints, relayed 2026-12-04)
-- Clarifying note (2026-12-29 owner ruling, C4): Option A stands — `OpenEndpoints` stays
-  independent of `OpenSerializers.Json` (no package or MSBuild-task dependency), apps/DTO
-  projects declare `[OpenJsonSerializerContext]` and wire `options.AddOpenJsonContext<T>()`
-  (now source-generated and reflection-free via `IOpenJsonSerializerContext`), while
-  `OpenEndpoints`'s generated REST runtime uses `OpenTransport.Serialization`. The explicit-root
-  `Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)` overload and its guard below remain
+- Clarifying note (2026-12-29 owner ruling, C4): narrows D4 for consumer-declared JSON
+  contexts while keeping explicit-root `Collect(Compilation, IReadOnlyList<ITypeSymbol>)`
+  intact. Under Option A, DTO projects declare and register their own
+  `[OpenJsonSerializerContext]` and wire `options.AddOpenJsonContext<T>()` (source-generated
+  and reflection-free via `IOpenJsonSerializerContext` —
+  `"Work on making it not reflection and keep it as a source generator."`), and
+  `OpenEndpoints` remains independent with no `OpenSerializers.Json` dependency or MSBuild
+  task (its generated REST runtime uses `OpenTransport.Serialization`; OpenTransport
+  exclusion: `"Not at all"`). This narrows D4's original assumption that a host would call
+  explicit-root `Collect` for REST DTOs; the explicit-root
+  `Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)` API and its guard below remain
   intact.
 - Date: 2026-12-01
 - Ports: none
@@ -134,5 +139,5 @@ exactly that name.
   - `OpenEndpoints` Option A stands: DTO projects declare and register `[OpenJsonSerializerContext]`; `OpenEndpoints` takes no `OpenSerializers.Json` package or MSBuild-task dependency, and its generated REST runtime uses `OpenTransport.Serialization`.
   - `OpenTransport`: `"Not at all"` (no `OpenSerializers` involvement with `OpenTransport` DTOs; D5 and `OpenTransport` D10 stand unchanged).
   - `AddOpenJsonContext<TContext>`: `"Work on making it not reflection and keep it as a source generator."` (A1 eliminated via `IOpenJsonSerializerContext`).
-- Change: `lockVersion` 3 to 4. Adds the 2026-12-29 clarifying note to D4 while keeping the `CollectAcceptsExplicitRootTypes` guard intact; D5 and D6 stand unchanged (and `OpenSerializers.Json` no longer carries the A1 reflection remainder).
+- Change: `lockVersion` 3 to 4. Adds the 2026-12-29 clarifying note to D4 narrowing D4 for consumer-declared JSON contexts (DTO projects declare and register `[OpenJsonSerializerContext]`; `OpenEndpoints` stays independent with no `OpenSerializers.Json` dependency or MSBuild task) while keeping the explicit-root `Collect(Compilation, IReadOnlyList<ITypeSymbol>)` API and `CollectAcceptsExplicitRootTypes` guard intact; D5 and D6 stand unchanged (and `OpenSerializers.Json` no longer carries the A1 reflection remainder).
 - Evidence: `tests/OpenSerializers.Json.Tests/Runtime/OptionsExtensionsTests.cs`, `tests/OpenSerializers.Json.Tests/Discovery/RootCollectorTests.cs`, `tests/OpenSerializers.Json.Tests/RootSetApiTests.cs`, and `tests/OpenSerializers.Json.Package.Tests/AddOpenJsonContextPackageTests.cs` (build/test pending on a build-enabled host).

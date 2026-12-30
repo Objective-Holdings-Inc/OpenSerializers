@@ -112,8 +112,10 @@ call the explicit-root API above.
    whether they are a DataContract graph this package can discover, or a
    hand-written STJ context.
 4. AOT smoke (`PublishedBinaryRoundTripsGeneratedRoots`): a consumer that
-   uses the generated context **without** `AddOpenJsonContext` (see
-   `docs/aot-baseline.md` A1).
+   exercises the generated context under `PublishAot=true`, including
+   `AddOpenJsonContext<TContext>` (A1 is closed via
+   `IOpenJsonSerializerContext`, pending build/publish confirmation; see
+   `docs/aot-baseline.md`).
 5. Product repos still on `MinimalSerializers.Json` 1.0.7 switch the
    PackageReference to `OpenSerializers.Json` after the first private pack,
    and rename `[MinimalJsonSerializerContext]` /

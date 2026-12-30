@@ -5,6 +5,18 @@ of the conversion.
 
 ## Unreleased
 
+### Changed (reflection-free AddOpenJsonContext)
+
+- Added public `IOpenJsonSerializerContext` (`public static abstract JsonSerializerContext DefaultContext { get; }`),
+  implemented automatically by generated `[OpenJsonSerializerContext]` partials.
+- Removed the reflection path (`GetDefaultContext` / `RequiresUnreferencedCode` / `RequiresDynamicCode` /
+  `DynamicallyAccessedMembers`) from `JsonSerializerOptionsExtensions.AddOpenJsonContext<TContext>`, which now reads
+  `TContext.DefaultContext` statically (closing `docs/aot-baseline.md` A1, pending build/publish confirmation).
+- **Breaking for hand-written contexts:** `AddOpenJsonContext<TContext>` now constrains
+  `where TContext : JsonSerializerContext, IOpenJsonSerializerContext`. Hand-written `JsonSerializerContext` subclasses
+  that do not implement `IOpenJsonSerializerContext` fail to compile with `CS0311` until they add
+  `static JsonSerializerContext IOpenJsonSerializerContext.DefaultContext => Default;`.
+
 ### Changed (license)
 
 - The repository is licensed under the Objective Holdings Source-Available License 1.0 (`LICENSE.md`); it replaces the

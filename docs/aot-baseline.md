@@ -32,6 +32,6 @@ No reflection-based runtime paths remain in `OpenSerializers.Json`.
 
 - `dotnet publish -p:PublishAot=true` of a consumer. DESIGN-LOCK D6 names
   `PublishedBinaryRoundTripsGeneratedRoots`; that project does not exist yet.
-- A consumer that uses `AddOpenJsonContext` under Native AOT will not trim clean
-  (A1). A consumer that sets `TypeInfoResolver = SomeContext.Default` (the
-  package-acceptance tests) is the AOT-clean path.
+- `AddOpenJsonContext<TContext>` under `dotnet publish -p:PublishAot=true`.
+  A1 is closed via `IOpenJsonSerializerContext` (zero reflection or trim/AOT
+  annotations); build and publish confirmation remain pending until builds run.
