@@ -1,6 +1,6 @@
 ---
-lockVersion: 3
-date: 2026-12-13
+lockVersion: 4
+date: 2026-12-29
 owner: the owner
 built: false
 ---
@@ -64,6 +64,13 @@ exactly that name.
 - Owner words: "JSON serializers are DISCOVERED AUTOMATICALLY from the endpoint graph, nothing
   declared by the user, no manual JsonSerializable lists" (ruling of 2026-12-01 for JSON AOT in
   OpenEndpoints, relayed 2026-12-04)
+- Clarifying note (2026-12-29 owner ruling, C4): Option A stands — `OpenEndpoints` stays
+  independent of `OpenSerializers.Json` (no package or MSBuild-task dependency), apps/DTO
+  projects declare `[OpenJsonSerializerContext]` and wire `options.AddOpenJsonContext<T>()`
+  (now source-generated and reflection-free via `IOpenJsonSerializerContext`), while
+  `OpenEndpoints`'s generated REST runtime uses `OpenTransport.Serialization`. The explicit-root
+  `Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)` overload and its guard below remain
+  intact.
 - Date: 2026-12-01
 - Ports: none
 - Guard: `tests/OpenSerializers.Json.Tests/RootSetApiTests.cs::CollectAcceptsExplicitRootTypes` (built: true)
@@ -119,3 +126,13 @@ exactly that name.
 - Owner instruction: owner decision, 2026-12-13, verbatim: "Update all of our OSS licensing so that copy left (ie forking into new libraries or personal use is expressly forbidden and all use by any company over $30 million in gross revenue requires a license. Everyone else is free to use until that point. Contributions welcome." and "Push everything. The quitclaim can come later."
 - Change: D2 now names the Objective Holdings Source-Available License 1.0 (`LICENSE.md`) instead of MIT; its owner words stay as the record of the earlier decision. Releases and revisions before the effective date of the new licence stay available under MIT for those releases and revisions (LICENSE.md, Section 14.2). `lockVersion` 2 to 3: this change edits the text of a decision, so it does not wait for the publication bump.
 - Evidence: none to run: no test pins `lockVersion`, and the guard of D2 (`Scripts/BannedTerms.cs::exists`) is unchanged apart from its file header.
+
+### C4. Option A integration scope, OpenTransport exclusion, and reflection-free AddOpenJsonContext
+
+- Date: 2026-12-29
+- Owner instruction: owner rulings, 2026-12-29:
+  - `OpenEndpoints` Option A stands: DTO projects declare and register `[OpenJsonSerializerContext]`; `OpenEndpoints` takes no `OpenSerializers.Json` package or MSBuild-task dependency, and its generated REST runtime uses `OpenTransport.Serialization`.
+  - `OpenTransport`: `"Not at all"` (no `OpenSerializers` involvement with `OpenTransport` DTOs; D5 and `OpenTransport` D10 stand unchanged).
+  - `AddOpenJsonContext<TContext>`: `"Work on making it not reflection and keep it as a source generator."` (A1 eliminated via `IOpenJsonSerializerContext`).
+- Change: `lockVersion` 3 to 4. Adds the 2026-12-29 clarifying note to D4 while keeping the `CollectAcceptsExplicitRootTypes` guard intact; D5 and D6 stand unchanged (and `OpenSerializers.Json` no longer carries the A1 reflection remainder).
+- Evidence: `tests/OpenSerializers.Json.Tests/Runtime/OptionsExtensionsTests.cs`, `tests/OpenSerializers.Json.Tests/Discovery/RootCollectorTests.cs`, `tests/OpenSerializers.Json.Tests/RootSetApiTests.cs`, and `tests/OpenSerializers.Json.Package.Tests/AddOpenJsonContextPackageTests.cs` (build/test pending on a build-enabled host).

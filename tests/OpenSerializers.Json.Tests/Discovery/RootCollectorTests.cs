@@ -80,6 +80,7 @@ public sealed class RootCollectorTests
         var ctx = result.Contexts[0];
         await Assert.That(ctx.IsPartial).IsTrue();
         await Assert.That(ctx.DerivesFromJsonSerializerContext).IsTrue();
+        await Assert.That(ctx.EmitOpenJsonContextInterface).IsTrue();
         await Assert.That(ctx.TypeName).IsEqualTo("TestJsonContext");
 
         var roots = ctx.RootTypeDisplayNames;
@@ -475,6 +476,8 @@ public sealed class RootCollectorTests
         await Assert.That(a).IsEqualTo(b);
         await Assert.That(a).Contains("[JsonSerializable(typeof(");
         await Assert.That(a).Contains("partial class TestJsonContext");
+        await Assert.That(a).Contains("global::OpenSerializers.Json.IOpenJsonSerializerContext");
+        await Assert.That(a).Contains("DefaultContext => Default");
     }
 
     [Test]
