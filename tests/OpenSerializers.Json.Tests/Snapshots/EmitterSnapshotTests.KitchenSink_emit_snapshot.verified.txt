@@ -14,6 +14,7 @@ namespace Sample;
 [JsonSerializable(typeof(global::Sample.Leaf))]
 [JsonSerializable(typeof(global::Sample.Root))]
 [JsonSerializable(typeof(global::System.Collections.Generic.List<global::Sample.Leaf>), TypeInfoPropertyName = "ListOf_Leaf")]
-public partial class AppJsonContext
+public partial class AppJsonContext : global::OpenSerializers.Json.IOpenJsonSerializerContext
 {
+    static global::System.Text.Json.Serialization.JsonSerializerContext global::OpenSerializers.Json.IOpenJsonSerializerContext.DefaultContext => Default;
 }

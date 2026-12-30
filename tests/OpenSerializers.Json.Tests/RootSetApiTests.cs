@@ -104,6 +104,7 @@ public sealed class RootSetApiTests
         await Assert.That(result.Contexts).HasSingleItem();
 
         var ctx = result.Contexts[0];
+        await Assert.That(ctx.EmitOpenJsonContextInterface).IsFalse();
         var roots = ctx.RootTypeDisplayNames;
         await Assert.That(roots).Contains(r => r.Contains("ParentDto", StringComparison.Ordinal));
         await Assert.That(roots).Contains(r => r.Contains("ChildDto", StringComparison.Ordinal) && !r.Contains("List"));
@@ -115,6 +116,7 @@ public sealed class RootSetApiTests
         await Assert.That(emit).Contains("[JsonSerializable(typeof(global::Tests.ParentDto))]");
         await Assert.That(emit).Contains("[JsonSerializable(typeof(global::Tests.ChildDto))]");
         await Assert.That(emit).Contains("TypeInfoPropertyName = \"ListOf_");
+        await Assert.That(emit).DoesNotContain("IOpenJsonSerializerContext");
     }
 
     [Test]

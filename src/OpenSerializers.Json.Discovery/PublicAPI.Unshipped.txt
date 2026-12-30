@@ -3,9 +3,10 @@ OpenSerializers.Json.Discovery.DiscoveredContext
 OpenSerializers.Json.Discovery.DiscoveredContext.Accessibility.get -> string!
 OpenSerializers.Json.Discovery.DiscoveredContext.DerivesFromJsonSerializerContext.get -> bool
 OpenSerializers.Json.Discovery.DiscoveredContext.Diagnostics.get -> System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!>
-OpenSerializers.Json.Discovery.DiscoveredContext.DiscoveredContext(string! namespaceName, string! typeName, string! accessibility, bool isPartial, bool derivesFromJsonSerializerContext, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveredRoot!> roots, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!> diagnostics, bool emitMetadataGenerationMode = false, bool emitJsonSerializerContextBase = false) -> void
+OpenSerializers.Json.Discovery.DiscoveredContext.DiscoveredContext(string! namespaceName, string! typeName, string! accessibility, bool isPartial, bool derivesFromJsonSerializerContext, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveredRoot!> roots, System.Collections.Immutable.ImmutableArray<OpenSerializers.Json.Discovery.DiscoveryDiagnostic!> diagnostics, bool emitMetadataGenerationMode = false, bool emitJsonSerializerContextBase = false, bool emitOpenJsonContextInterface = false) -> void
 OpenSerializers.Json.Discovery.DiscoveredContext.EmitJsonSerializerContextBase.get -> bool
 OpenSerializers.Json.Discovery.DiscoveredContext.EmitMetadataGenerationMode.get -> bool
+OpenSerializers.Json.Discovery.DiscoveredContext.EmitOpenJsonContextInterface.get -> bool
 OpenSerializers.Json.Discovery.DiscoveredContext.FullyQualifiedMetadataName.get -> string!
 OpenSerializers.Json.Discovery.DiscoveredContext.IsPartial.get -> bool
 OpenSerializers.Json.Discovery.DiscoveredContext.NamespaceName.get -> string!

@@ -112,8 +112,10 @@ call the explicit-root API above.
    whether they are a DataContract graph this package can discover, or a
    hand-written STJ context.
 4. AOT smoke (`PublishedBinaryRoundTripsGeneratedRoots`): a consumer that
-   uses the generated context **without** `AddOpenJsonContext` (see
-   `docs/aot-baseline.md` A1).
+   exercises the generated context under `PublishAot=true`, including
+   `AddOpenJsonContext<TContext>` (A1 is closed via
+   `IOpenJsonSerializerContext`, pending build/publish confirmation; see
+   `docs/aot-baseline.md`).
 5. Product repos still on `MinimalSerializers.Json` 1.0.7 switch the
    PackageReference to `OpenSerializers.Json` after the first private pack,
    and rename `[MinimalJsonSerializerContext]` /
@@ -121,19 +123,34 @@ call the explicit-root API above.
 
 ## Open questions for the owner
 
-1. Does OpenEndpoints REST still need STJ at all, given D10's accepted
-   OpenTransport.Serialization path?
-2. Who emits the STJ `JsonSerializerContext` partial when roots come from
-   OpenEndpoints: this emitter, or the OpenEndpoints generator calling
-   `Emit`?
-3. Catalog reader: is the catalog JSON a DataContract graph, and should it
-   live on this STJ path indefinitely?
+1. **Resolved (2026-12-29) — OpenEndpoints (Option A):** DTO projects declare
+   `[OpenJsonSerializerContext]` and wire `options.AddOpenJsonContext<T>()`
+   (zero-reflection). `OpenEndpoints` takes no `OpenSerializers.Json` package
+   or MSBuild-task dependency, and its generated REST handlers stay on
+   `OpenTransport.Serialization`.
+2. **Resolved (2026-12-29) — Explicit-root `Collect` / emitter ownership:**
+   Under Option A, `OpenEndpoints` does not call `OpenSerializers.Json`.
+   `Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)` stays available in
+   `OpenSerializers.Json.Discovery` for callers that already hold explicit root
+   sets, with no active `OpenEndpoints` caller under this ruling.
+3. **Resolved (2026-12-29) — OpenTransport:** `"Not at all"` — no
+   `OpenSerializers` involvement with `OpenTransport` DTOs; `OpenTransport` D10
+   stands unchanged.
 4. **Resolved:** Abstract open generic DataContracts report `OSJ0004` warning
    in attribute discovery (test
    `Abstract_open_generic_datacontract_warns_osj0004_and_closed_derived_type_stays_a_root`).
    In the explicit-root API (`Collect(Compilation, IReadOnlyList<ITypeSymbol>, ...)`),
    any open generic (abstract or concrete, top-level or nested) reports
    `OSJ0004` as an **Error** so explicit roots are never silently skipped.
-5. `AddOpenJsonContext` stays reflection-based (AOT A1). Keep it as a
-   convenience for non-AOT hosts, or remove it once every consumer inserts
-   the context instance?
+5. **Resolved (2026-12-29):** `AddOpenJsonContext<TContext>` is no longer
+   reflection-based. Generated `[OpenJsonSerializerContext]` partials implement
+   `IOpenJsonSerializerContext` (`static abstract DefaultContext`), keeping the
+   helper as a source-generated, Native AOT-clean path with no trim/AOT
+   annotations.
+   - **Intentional breaking generic constraint:** `AddOpenJsonContext<TContext>`
+     now constrains `where TContext : JsonSerializerContext, IOpenJsonSerializerContext`.
+     `[OpenJsonSerializerContext]`-attributed partials implement
+     `IOpenJsonSerializerContext` automatically via the generator. Hand-written
+     `JsonSerializerContext` subclasses that do not implement
+     `IOpenJsonSerializerContext` fail to compile with `CS0311` until they add
+     `static JsonSerializerContext IOpenJsonSerializerContext.DefaultContext => Default;`.

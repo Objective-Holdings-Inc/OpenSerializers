@@ -189,7 +189,8 @@ public static class JsonSerializableRootCollector
                     derives,
                     roots,
                     ctxDiagnostics.ToImmutable(),
-                    emitMetadataGenerationMode: !HasJsonSourceGenerationOptions(context)
+                    emitMetadataGenerationMode: !HasJsonSourceGenerationOptions(context),
+                    emitOpenJsonContextInterface: true
                 )
             );
         }
